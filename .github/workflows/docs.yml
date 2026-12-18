@@ -1,9 +1,10 @@
 name: Docs & Demo
 
-# The docs and the demo are CI artifacts: there is no GitHub Pages
-# site and no public demo host (spec 001, research R9).
-# Download the "site" artifact from a run and open site/index.html (or serve
-# it with `python3 -m http.server -d site`); the demo is under site/demo/.
+# Builds and checks the docs and the demo on every pull request and on main.
+# On main (push or a manual run) the built site, with the demo under
+# site/demo/, is published on GitHub Pages: https://deanj87.github.io/RoofRoof/
+# (this replaces spec 001 research R9's artifact-only docs). Every run also
+# keeps the "site" artifact: serve it with `python3 -m http.server -d site`.
 on:
   pull_request:
     branches: [ main ]
@@ -121,3 +122,31 @@ jobs:
           path: site/
           if-no-files-found: error
           retention-days: 14
+
+      # Pages: the same site, uploaded in the form actions/deploy-pages takes.
+      # Only on main, never for a pull request.
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    # Only this job can write to Pages.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Deploys run one at a time and a running deploy is never cancelled.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

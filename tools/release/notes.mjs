@@ -27,9 +27,9 @@ function arg(name) {
   return at === -1 ? undefined : process.argv[at + 1];
 }
 
-// The docs address lives in one place: mkdocs.yml's site_url. RoofRoof's docs
-// are a CI artifact, so site_url is empty and the
-// release body gets relative links (an empty base).
+// The docs address lives in one place: mkdocs.yml's site_url (GitHub Pages),
+// so the release body links to the published docs. An empty site_url gives
+// relative links (an empty base).
 function docsBase() {
   const match = /^site_url:[ \t]*(\S*)/m.exec(readFileSync(join(ROOT, 'mkdocs.yml'), 'utf8'));
   if (!match) throw new Error('mkdocs.yml has no site_url');

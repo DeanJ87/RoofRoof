@@ -42,7 +42,7 @@ def on_nav(nav, config, files, **kwargs):
 
 
 def on_page_markdown(markdown, page, config, files, **kwargs):
-    # site_url is empty (the docs are a CI artifact), so a page is named by its path in the site.
+    # A page is named by its address under site_url (GitHub Pages), or by its path in the site if site_url is empty.
     url = (config["site_url"] or "").rstrip("/") + "/" + page.url
     _pages[page.file.src_uri] = (url, markdown)
     return markdown

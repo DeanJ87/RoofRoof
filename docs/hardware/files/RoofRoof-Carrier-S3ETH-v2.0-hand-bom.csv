@@ -1,0 +1,63 @@
+Section,Qty on board,Qty to buy,References,Part,Value,Manufacturer part number,Package / notes
+Board parts,1,2,C1,Electrolytic 100 uF 35 V low ESR 105 C,100u 35V,Panasonic EEU-FR1V101,"Radial 8 x 11.5 mm, 3.5 mm pitch"
+Board parts,1,3,C2,Ceramic capacitor 10 uF 50 V X7R,10u 50V,KEMET C330C106K5R5TA (or TDK FG28X7R1H106KRT06),"Radial, 5.08 mm leads"
+Board parts,8,10,C3 C4 C6 C9 C10 C11 C13 C14,Ceramic capacitor 100 nF 50 V X7R,100n,KEMET C320C104K5R5TA,"Radial, 5.08 mm leads"
+Board parts,1,2,C5,Electrolytic 22 uF 16 V 105 C,22u 16V,Panasonic EEU-FR1C220,"Radial 5 x 11 mm, 2.0 mm pitch"
+Board parts,2,4,C7 C8,Ceramic capacitor 1 uF 50 V X7R,1u,KEMET C322C105K5R5TA,"Radial, 5.08 mm leads"
+Board parts,1,2,C12,Electrolytic 10 uF 16 V 105 C,10u 16V,Panasonic EEU-FC1C100,"Radial 5 x 11 mm, 2.0 mm pitch"
+Board parts,1,2,D1,"TVS diode 600 W bidirectional, 15.3 V standoff, 25.2 V clamp",P6KE18CA,Littelfuse P6KE18CA,DO-15 axial
+Board parts,1,2,D2,Schottky diode 3 A 40 V (reverse polarity),1N5822,Vishay 1N5822-E3/54,DO-201AD axial
+Board parts,2,4,D3 D16,Schottky diode 1 A 40 V,1N5819,Vishay 1N5819-E3/54,DO-41 axial
+Board parts,9,11,D4 D6 D7 D8 D9 D10 D11 D12 D13,Small-signal Schottky 200 mA 30 V (clamp),BAT85,"Vishay BAT85-TAP (or Nexperia BAT85,133)",DO-34 axial
+Board parts,1,3,D14,Zener diode 15 V 1 W,1N4744A,onsemi 1N4744A (or Vishay 1N4744A-TAP),DO-41 axial
+Board parts,1,2,D15,"Addressable RGB LED, 5050 PLCC4 SMD (hand-soldered)",WS2812B-B/W,Worldsemi WS2812B-B/W (LCSC C114586),"Pins 1 VDD, 2 DOUT, 3 VSS, 4 DIN; cut corner at pin 3. -40 to +65 C (LCSC). MSL 5a: solder within 24 h of opening the bag, else bake 70-75 C >= 12 h"
+Board parts,2,3,F1 F3,"PTC resettable fuse 0.5 A hold / 1.0 A trip, 72 V",0.5A 72V,Littelfuse RXEF050,"Radial, 5.05 mm lead spacing, 0.51 mm leads, body ~7.9 x 3.0 mm"
+Board parts,1,2,F2,"PTC resettable fuse 50 mA hold / 100 mA trip, 60 V",0.05A 60V,Littelfuse RXEF005,"Radial, 5.1 mm nominal lead spacing"
+Board parts,1,2,J1,Pluggable terminal header 2-pin 5.08 mm (plug listed below),,"Phoenix Contact 1757242 (MSTBA 2,5/ 2-G-5,08)",THT right angle
+Board parts,3,4,J3 J6 J7,JST-XH 2-pin vertical header,,JST B2B-XH-A(LF)(SN),2.50 mm; housing + crimps listed below
+Board parts,1,2,J4,JST-XH 8-pin vertical header,,JST B8B-XH-A(LF)(SN),2.50 mm; housing + crimps listed below
+Board parts,1,2,J5,JST-XH 3-pin vertical header,,JST B3B-XH-A(LF)(SN),2.50 mm; housing + crimps listed below
+Board parts,1,2,J8,"Male header 1x5, 2.54 mm",,Harwin M20-9990545 (or any 1x5 2.54 mm male header),"THT, fitted"
+Board parts,2,3,J11 J12,"Female header 1x20, 2.54 mm, 8.5 mm tall",,"generic 1x20 2.54 mm female header, 8.5 mm",THT
+Board parts,1,2,Q1,N-MOSFET 60 V 100 A (reverse-polarity switch),IPP029N06N,Infineon IPP029N06N (Mouser 726-IPP029N06NXKSA1),"TO-220 vertical, pins G-D-S, tab = D. Equivalent: same pinout, VDS >= 30 V, VGS +/-20 V, VGS(th) <= 3.5 V, RDSon <= 10 mOhm at VGS 6 V"
+Board parts,2,4,R1 R30,Resistor 1/4 W 1 % metal film,100k,Yageo MFR-25FBF52-100K,"Axial 0207, 7.62 mm pitch"
+Board parts,1,3,R2,Resistor 1/4 W 1 % metal film,22k,Yageo MFR-25FBF52-22K,"Axial 0207, 7.62 mm pitch"
+Board parts,8,10,R3 R5 R7 R9 R10 R11 R29 R35,Resistor 1/4 W 1 % metal film,10k,Yageo MFR-25FBF52-10K,"Axial 0207, 7.62 mm pitch"
+Board parts,3,5,R4 R6 R8,Resistor 1/4 W 1 % metal film,20k,Yageo MFR-25FBF52-20K,"Axial 0207, 7.62 mm pitch"
+Board parts,3,5,R12 R13 R14,Resistor 1/4 W 1 % metal film,220,Yageo MFR-25FBF52-220R,"Axial 0207, 7.62 mm pitch"
+Board parts,3,5,R15 R17 R19,Resistor 1/4 W 1 % metal film,1.5k,Yageo MFR-25FBF52-1K5,"Axial 0207, 7.62 mm pitch"
+Board parts,3,5,R16 R18 R20,Resistor 1/4 W 1 % metal film,2.2k,Yageo MFR-25FBF52-2K2,"Axial 0207, 7.62 mm pitch"
+Board parts,1,3,R21,Resistor 1/4 W 1 % metal film,15k,Yageo MFR-25FBF52-15K,"Axial 0207, 7.62 mm pitch"
+Board parts,4,6,R24 R25 R26 R33,Resistor 1/4 W 1 % metal film,1k,Yageo MFR-25FBF52-1K,"Axial 0207, 7.62 mm pitch"
+Board parts,1,3,R34,Resistor 1/4 W 1 % metal film,330,Yageo MFR-25FBF52-330R,"Axial 0207, 7.62 mm pitch"
+Board parts,2,3,SW1 SW2,"Tactile switch 6x6 mm, through-hole, h 4.3 mm",,Omron B3F-1000 (4.3 mm),THT 6.5 x 4.5 mm pin grid
+Board parts,4,5,TP1 TP2 TP3 TP4,"Test loop, red",,Keystone 5010,"THT, 1.6 mm hole"
+Board parts,2,3,TP5 TP6,"Test loop, black",,Keystone 5011,"THT, 1.6 mm hole"
+Board parts,1,2,U1,"Switching regulator 5 V 1 A, 7-28 V in",R-78E5.0-1.0,RECOM R-78E5.0-1.0 (or Traco TSR 1-2450),"SIP-3, 2.54 mm"
+Board parts,1,2,U2,"Quad buffer, 3-state, TTL inputs (VIH 2.0 V), 5 V",SN74HCT125N,TI SN74HCT125N (or Nexperia 74HCT125N; SN74AHCT125N also fits),DIP-14 (socket listed below)
+Board parts (DNP),0,2,R27 R28,Optional 1k IS load (not fitted by default),1k,Yageo MFR-25FBF52-1K,buy now so they are on hand; fit only to raise the current-sense range (PINMAP.md)
+Assembly / off-board,3,4,,XH housings 2-pin (J3 J6 J7),,JST XHP-2,one per cable end at the board
+Assembly / off-board,1,2,,XH housing 3-pin (J5 Hall),,JST XHP-3,
+Assembly / off-board,1,2,,XH housing 8-pin (J4 IBT-2),,JST XHP-8,
+Assembly / off-board,17,21,,XH crimp contacts 26-22 AWG,,JST SXH-001T-P0.6,17 = 2x3 + 3 + 8
+Assembly / off-board,1,1,,"IBT-2 cable: 8 wires 26 AWG stranded, XHP-8 + crimps at J4, soldered into the IBT-2 (its 2x4 header desoldered)",,"see PINMAP.md ""IBT-2 cable""",length to suit; no connector at the IBT-2 end
+Assembly / off-board,1,1,,"Heat-shrink 1.5 mm (2:1), one per wire at the IBT-2 joints",,generic polyolefin 1.5 mm,qty in metres; ~0.3 m
+Assembly / off-board,1,1,,"Heat-shrink 6 mm (2:1), over the 8-wire bundle at the IBT-2",,generic polyolefin 6 mm,qty in metres; ~0.1 m
+Assembly / off-board,1,2,,"Cable tie 2.5 mm, strain relief at the IBT-2",,generic,ties the bundle to an IBT-2 mounting hole / standoff
+Assembly / off-board,1,2,,"J1 mating plug, 2-pin 5.08 mm screw",,"Phoenix Contact MSTB 2,5/ 2-ST-5,08 (1757019)",header 1757242 is in the board list
+Assembly / off-board,1,1,,Waveshare ESP32-S3-ETH module (SKU 28972),,Waveshare ESP32-S3-ETH,a second one as a spare is optional
+Assembly / off-board,2,3,,Male header 1x20 2.54 mm for the module,,generic 1x20 2.54 mm male header,often supplied with the module
+Assembly / off-board,1,2,,IC socket DIP-14 0.3 in (for U2),,Mill-Max 110-43-314-41-001000,"solder the socket, plug U2 in (pin 1 notch left)"
+Assembly / off-board,4,5,,"M3x10 F-F standoff + 2x M3x6 screw, per board hole",,M3x10 female-female standoff (brass, never nylon) + 2x M3x6 screw,H1-H4: one standoff and two screws per hole
+Assembly / off-board,2,4,,"Cable tie 2.5 mm wide, ~100 mm",,generic,through the H5/H6 slots over the RJ45 end
+Assembly / off-board,1,1,,"Hook-up wire 26 AWG stranded (XH leads, park/aux runs)",,generic,qty in reels; ~10 m
+Assembly / off-board,1,1,,"Wire 18 AWG stranded (J1 12 V in, IBT-2 star return)",,generic,qty in reels; ~3 m red + black
+Assembly / off-board,1,1,,3-core shielded cable for the Hall sensor run,,generic 3x0.25 mm2 shielded,length to suit the roof; shield to GND at the board end only
+Assembly / off-board,1,2,,Electrolytic 1000 uF 25 V low ESR across the IBT-2 B+/B- (off-board),,Panasonic EEU-FR1E102,or 470-1000 uF >= 25 V low-ESR; keep B+/B- short and twisted
+Already have from v1? (check),,,,SS49E linear Hall sensor + magnets,,Honeywell SS49E (or equivalent),from the v1 build
+Already have from v1? (check),,,,Park switches A/B (closed = parked) and optional AUX/rain contact,,-,from the v1 build
+Already have from v1? (check),,,,IBT-2 (BTS7960) motor driver,,-,from the v1 build
+Already have from v1? (check),,,,Mean Well LRS-150-12 supply,,-,from the v1 build
+Already have from v1? (check),,,,"Conformal coating (acrylic, e.g. MG Chemicals 419D) + masking tape",,MG Chemicals 419D,"see PINMAP.md ""Conformal coating"""
+Tools (not in the parts total),,,,"JST-XH crimper (2.5 mm, 26-22 AWG)",,Engineer PA-09 or IWISS SN-01BM,
+Tools (not in the parts total),,,,"Soldering iron with a chisel tip (the TO-220 and DO-201 leads need heat), desoldering pump or wick (IBT-2 header), heat gun for heat-shrink, flush cutters, multimeter",,,

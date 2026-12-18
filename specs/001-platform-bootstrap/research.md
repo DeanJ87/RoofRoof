@@ -138,6 +138,10 @@ entities to it.
 
 ## R9. Docs and demo without Pages
 
+> **Superseded (December 2026):** the repo is public now, and `docs.yml` publishes the docs and the demo on
+> GitHub Pages from `main` (<https://deanj87.github.io/RoofRoof/>), with `site_url` set. Pull requests still only
+> build and upload the `site` artifact.
+
 - **Decision**:
   - `docs.yml` keeps the demo build, screenshots, a11y, mermaid/scalar vendoring, the diagram
     checks and `mkdocs build --strict`.
