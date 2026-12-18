@@ -39,6 +39,31 @@ pluggable-terminal connectors.
 | [RoofRoof-Carrier-S3ETH-v2.0-gerbers.zip](files/RoofRoof-Carrier-S3ETH-v2.0-gerbers.zip) | Gerbers and drill files. This zip is what you upload to the board maker |
 | [RoofRoof-Carrier-S3ETH-v2.0-hand-bom.csv](files/RoofRoof-Carrier-S3ETH-v2.0-hand-bom.csv) | The hand-assembly bill of materials: every part with its references, value, a manufacturer part number, quantity on the board, a quantity to buy (with spares) and whether it is in the Mouser basket, plus the off-board parts, the drive-box hardware and the tools |
 | [RoofRoof-Carrier-S3ETH-v2.0-schematic.pdf](files/RoofRoof-Carrier-S3ETH-v2.0-schematic.pdf) | The schematic |
+| [Interactive BOM / placement guide (open while soldering)](files/RoofRoof-Carrier-S3ETH-v2.0-ibom.html) | The board's parts grouped by value, with each part's place on the top and bottom of the board: click a line to light up its pads, and tick off each part as you fit it (the ticks stay in your browser). One HTML file that works offline too: save it and open it from your disk |
+
+## The board
+
+3D renders of the carrier v2.0 from the KiCad design, without the module plugged in. Click a picture for the full
+size. The three PTC fuses (F1-F3) have no 3D model, so they show as outlines only.
+
+<div class="rr-gallery" markdown>
+<figure markdown="span">
+  [![3D render of the top of the carrier v2.0. Along the top edge, the two 1x20 sockets for the Waveshare ESP32-S3-ETH with the UART header below them; in the middle, the DIP-14 socket for U2 (74HCT125); on the right edge, the 8-pin IBT-2 and 3-pin Hall JST-XH headers; bottom left, the green 12 V terminal, Q1 and the input diodes; along the bottom edge, the PARK A, PARK B and AUX headers.](images/carrier-v2.0-top.webp){ loading=lazy }](images/carrier-v2.0-top.webp)
+  <figcaption>Top: every part goes on this side</figcaption>
+</figure>
+<figure markdown="span">
+  [![Angled 3D render of the carrier v2.0 with its parts fitted: the module sockets and the UART pins at the back, the IBT-2 and Hall headers on the right, the 12 V terminal, Q1 and the electrolytic capacitors at the front left, and the three 2-pin contact-input headers at the front right.](images/carrier-v2.0-angle.webp){ loading=lazy }](images/carrier-v2.0-angle.webp)
+  <figcaption>The fitted board from the front</figcaption>
+</figure>
+<figure markdown="span">
+  [![3D render of the underside of the carrier v2.0: the solder side, with no parts, only pads, tracks and the silkscreen text "github.com/DeanJ87/RoofRoof, RoofRoof carrier v2.0 S3-ETH 2026-12".](images/carrier-v2.0-bottom.webp){ loading=lazy }](images/carrier-v2.0-bottom.webp)
+  <figcaption>Bottom: the solder side</figcaption>
+</figure>
+</div>
+
+**[Interactive BOM / placement guide (open while soldering)](files/RoofRoof-Carrier-S3ETH-v2.0-ibom.html)**: the
+parts list next to a drawing of the board. Click a line to see where its parts go, or click a part on the board to
+find its line.
 
 ## 1. Order the board (JLCPCB)
 
@@ -144,6 +169,42 @@ It holds the 5840-31ZY motor, the IBT-2 and the carrier board: a body, lid, hood
 v2.0 board print the **carrier tray** (`tray_carrier.stl`), which takes the carrier and the IBT-2 on M3 heat-set
 inserts. Print it all in PETG or ASA, not PLA.
 
+<div class="rr-gallery rr-gallery--light" markdown>
+<figure markdown="span">
+  [![Render of the drive box assembled on its OSB carrier, with the roof batten behind it and the hood across its top. The lid is drawn see-through, so the gasket in its groove and the inside of the empty box show.](images/drive-box-assembly.webp){ loading=lazy }](images/drive-box-assembly.webp)
+  <figcaption>Assembled, with the hood on top</figcaption>
+</figure>
+<figure markdown="span">
+  [![Render of the drive box with the lid off: the carrier board and the IBT-2 (red) stand on the tray inside, and the gasket (orange) runs round the opening.](images/drive-box-open.webp){ loading=lazy }](images/drive-box-open.webp)
+  <figcaption>Lid off: the carrier and the IBT-2 on the tray</figcaption>
+</figure>
+<figure markdown="span">
+  [![View straight into the drive box with the lid off: the carrier board fills the right of the tray, the IBT-2 sits bottom left, and the panel connectors and cable gland pass through the left wall.](images/drive-box-tray-layout.webp){ loading=lazy }](images/drive-box-tray-layout.webp)
+  <figcaption>The tray layout, looking into the box</figcaption>
+</figure>
+<figure markdown="span">
+  [![Labelled section through the drive box and the roof drive: the roof batten with a magnet set into it and the 06B chain underneath; the 12T sprocket and its hub on the gearbox shaft; the 8 x 16 x 5 mm lip seal in the shaft bore; the Hall sensor behind a 1.2 mm skin in the wall; the hood over the top; the lid, screwed to the ears, with a 3 mm cord in a 2.4 mm groove; the tray on four posts with the IBT-2; the flat floor bolted through to the OSB carrier; and the shaft centre 96.6 mm above the carrier.](images/drive-box-section.webp){ loading=lazy }](images/drive-box-section.webp)
+  <figcaption>Section through the box and the roof drive</figcaption>
+</figure>
+</div>
+
+### The parts in 3D
+
+Drag to turn a part, scroll or pinch to zoom. The parts are shown one at a time, as they are printed; the STL files
+to print are on [Printables](https://www.printables.com/model/1964158-roofroof-roll-off-observatory-roof-drive-box-motor).
+
+<div class="rr-model">
+  <model-viewer src="../models/drive-box-body.glb" alt="3D model of the drive box body: an open-sided box with four ears for the lid screws, the holes for the gearbox shaft and the panel connectors, and the posts for the tray." camera-controls auto-rotate rotation-per-second="18deg" interaction-prompt="none" camera-orbit="-35deg 65deg auto" shadow-intensity="0.8" exposure="0.9" tone-mapping="neutral" loading="lazy" reveal="auto"></model-viewer>
+  <div class="rr-model-parts" role="group" aria-label="Part to show">
+    <button type="button" aria-pressed="true" data-src="../models/drive-box-body.glb" data-alt="3D model of the drive box body: an open-sided box with four ears for the lid screws, the holes for the gearbox shaft and the panel connectors, and the posts for the tray.">Body</button>
+    <button type="button" aria-pressed="false" data-src="../models/drive-box-lid.glb" data-alt="3D model of the drive box lid: a flat plate with a groove for the 3 mm gasket cord and four screw holes for the body's ears.">Lid</button>
+    <button type="button" aria-pressed="false" data-src="../models/drive-box-tray-carrier.glb" data-alt="3D model of the carrier tray: a plate with four bosses for the carrier board and four standoffs for the IBT-2, all for M3 heat-set inserts.">Carrier tray</button>
+    <button type="button" aria-pressed="false" data-src="../models/drive-box-hood.glb" data-alt="3D model of the hood: a flat plate with two screw bosses, fitted at a slope over the top of the box to shed rain.">Hood</button>
+    <button type="button" aria-pressed="true" data-action="rotate">Turn slowly</button>
+  </div>
+  <p class="rr-model-status" role="status">Showing: Body.</p>
+</div>
+
 **In the drive box the carrier screws straight onto the tray**: four **M3 x 6** screws into the M3 inserts in the
 tray's 8 mm bosses, no standoffs. Don't use longer screws: the insert holes are 6 mm deep, and an M3 x 6 through the
 1.6 mm board leaves about 4.4 mm in the insert. Standoffs (M3 x 10 female-female, **brass or another metal, never
@@ -197,6 +258,8 @@ The SS49E sits in a pocket in the box's shaft face, a short lead from J5, so the
 
 ## Assembly notes
 
+- **Keep the [interactive BOM](files/RoofRoof-Carrier-S3ETH-v2.0-ibom.html) open while you solder**: it shows
+  where each part goes and lets you tick parts off as you fit them.
 - **The status LED first.** Solder D15, the surface-mount WS2812B, before anything else, while the board still lies
   flat. Its **cut corner is pin 3 (VSS)**; match it to the silkscreen. It is moisture-sensitive (MSL 5a): solder it
   within 24 hours of opening its bag, or bake it at 70-75 °C for at least 12 hours first.

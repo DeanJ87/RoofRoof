@@ -56,7 +56,7 @@ Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
 
-# Docs: mermaid copied in at build time (web/scripts/vendor-mermaid.mjs)
+# Docs: mermaid, Scalar and model-viewer copied in at build time (web/scripts/vendor-*.mjs)
 docs/assets/javascripts/vendor/
 
 # Quality tools venv (tools/quality/requirements.txt)

@@ -83,9 +83,10 @@ jobs:
 
       # Diagrams (SQMeter spec 024): the site serves its own pinned mermaid, every
       # diagram must parse and render, and no page may use a CDN.
-      # Mermaid and the Scalar API reference only (no browser flasher).
-      - name: Vendor mermaid and Scalar for the docs
-        run: node scripts/vendor-mermaid.mjs && node scripts/vendor-scalar.mjs
+      # Mermaid, the Scalar API reference and <model-viewer> (the drive box's
+      # 3D viewer) only (no browser flasher).
+      - name: Vendor mermaid, Scalar and model-viewer for the docs
+        run: node scripts/vendor-mermaid.mjs && node scripts/vendor-scalar.mjs && node scripts/vendor-model-viewer.mjs
         working-directory: web
 
       - name: Render every diagram
