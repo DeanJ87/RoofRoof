@@ -4,6 +4,9 @@ description: "Calibrating the roof controller: the Hall sensor thresholds and po
 
 # Calibration
 
+!!! note "Pins and readings for v1 and the DevKit"
+    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, use the connector table and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet. The general rules here still apply.
+
 The roof's real numbers are settings, measured once the roof is built: the Hall thresholds and which end reads high, the travel and speed, and (if fitted) the current-sense scale. This page covers the readings the controller takes from the board. The live values are in the `roof` section of [`GET /api/status`](../api/rest.md#get-apistatus); settings are changed on the **Roof** tab of **Settings** ([Configuration](../user-guide/configuration.md)) or with [`POST /api/config`](../api/rest.md#post-apiconfig). The dashboard's [Roof card](../user-guide/dashboard.md#roof) shows the live readings.
 
 !!! danger "Motor disconnected"
@@ -48,6 +51,8 @@ A reading at 400 counts or below, or 4065 or above, is a rail: three of them amo
 
 Optional, and off by default (`roof.currentSenseEnabled`). The IBT-2's R_IS and L_IS outputs go through 10k/20k dividers to their inputs (GPIO34 and GPIO35 on a DevKit, IO35 and IO32 on the WT32 carrier). The controller reads them only with current sense on, takes the larger of the two, undoes the divider (× 30 / 20) and multiplies by `roof.currentAmpsPerVolt`: the motor amps per volt at the IS output. The default, 8.5 A/V, is the BTS7960's typical sense ratio (about 8500) into a 1 kΩ sense resistor; boards and chips vary.
 
+**A stock IBT-2 needs a different scale and has a lower range.** Most IBT-2 boards have 10 kΩ IS resistors, not 1 kΩ: with the divider in parallel that reads about **1.13 A/V**, and the reading **saturates at about 5 A**. So a `roof.maxCurrentAmps` above about 4.5 A never trips on a stock board. Either keep the limit below about 4.5 A, or fit 1 kΩ from R_IS and L_IS to GND (**R27 and R28** on the carrier v2.0, not fitted by default) for about 9.6 A/V and a range of about 40 A. Start from the matching scale, then calibrate below.
+
 The firmware divides the reading by the PWM duty that was applied (the sense output only follows the motor while its side is on), so compare at full duty first.
 
 **Broken-wire floor (optional).** `roof.minRunningAmps` (0 = off, the default) makes a running current below it, after a second of driving, a `currentUnreadable` fault. The ESP32's ADC reads nothing below roughly 0.1-0.15 V, about 1.5-2.5 A at the default scale, so measure before setting it: unplug one sense wire and note `roof.motorAmps` while the motor runs, then note the lowest steady running current at the slow duty. Set the floor between the two only if they are clearly apart; otherwise leave it at 0 and use the pull-up on the [wiring page](wiring.md#current-sense).
@@ -55,7 +60,7 @@ The firmware divides the reading by the PWM duty that was applied (the sense out
 1. With current sense on and the motor disconnected, `roof.motorAmps` should read near 0.
 2. Connect the motor with a clamp meter (or a meter in series) on one motor lead, open the roof under supervision, and compare `roof.motorAmps` with the meter during steady running.
 3. Set `roof.currentAmpsPerVolt` to its current value × (meter amps ÷ `roof.motorAmps`).
-4. Set `roof.maxCurrentAmps` above the steady running current and the start-up surge (which lasts well under the 250 ms the controller allows), and below the stall current.
+4. Set `roof.maxCurrentAmps` above the steady running current and the start-up surge (which lasts well under the 250 ms the controller allows), and below the stall current. On a stock IBT-2 without the 1 kΩ resistors, keep it below about 4.5 A: the reading can't go higher than about 5 A.
 
 ### Without current sense
 

@@ -4,6 +4,9 @@ description: "RoofRoof wiring: the pin maps of the two boards (ESP32 DevKit, and
 
 # Wiring
 
+!!! note "Pins and readings for v1 and the DevKit"
+    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, use the connector table and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet. The general rules here still apply.
+
 This page is the wiring reference for the roof controller: which pin does what on each board, and the passive parts that make the hardware safe before any software runs.
 
 The pins are a setting, chosen from a board preset on the [Pins](../user-guide/pins.md) page or in the [setup wizard](../user-guide/setup-wizard.md): **ESP32 DevKit** (the bench board, on WiFi) or **WT32-ETH01 + RoofRoof carrier v1** (the roof's own controller, on wired Ethernet), or **Custom**, checked by the same [pin rules](#pin-rules). One firmware image serves both boards. The presets and the rules live in `lib/BoardLogic`; `src/MotorDriver.cpp` is the only code that writes the motor driver's pins.
@@ -143,6 +146,8 @@ The supply input (GPIO36 on both boards) reads the 12 V supply through a **100 k
 
 R_IS and L_IS are the BTS7960's current-sense outputs. If fitted, each goes through a **10 kΩ (top) / 20 kΩ (bottom)** divider to its input (GPIO34 and GPIO35 on a DevKit, IO35 and IO32 on the WT32 carrier), which scales the signal by two thirds. They are optional: the firmware must work without them.
 
+**The range on a stock IBT-2.** The default scale, 8.5 A/V, assumes a 1 kΩ IS resistor. A common IBT-2 has **10 kΩ** IS resistors, which with the 30 kΩ divider in parallel load IS with about 7.5 kΩ: about 0.88 V per amp, so the right scale is about **1.13 A/V**, and the reading **saturates at about 5 A** (the pin's 2.9 V full scale is 4.35 V at IS). A `roof.maxCurrentAmps` above about 4.5 A then never trips. For a higher range fit a 1 kΩ resistor from each of R_IS and L_IS to GND (on the carrier v2.0 these are the footprints **R27 and R28**, not fitted by default): about 9.6 A/V and 40 A full scale. Calibrate with a meter either way ([Calibration](calibration.md#current-sense)).
+
 Under the 20 kHz PWM the sense output is chopped: it follows the motor current only while its side of the bridge is on. Fit a capacitor of about **1 µF across each 20 kΩ lower resistor** (a time constant of about 7 ms) so the ADC reads a steady average; the firmware scales that average back by the duty. Without the capacitor the eight samples per step still average over a few PWM periods, more noisily.
 
 **A broken sense wire.** With the plain divider, a broken R_IS/L_IS wire reads 0 V, which the ADC can't tell from a small running current (it reads nothing below roughly 0.1-0.15 V). Two options:
@@ -154,13 +159,14 @@ Under the 20 kHz PWM the sense output is chopped: it follows the motor current o
 
 The SS49E is a linear Hall sensor. It is powered at **5 V**, and its output swings over most of its 5 V supply (roughly 2.5 V at rest with no magnet, towards the supply rails as a magnet approaches). That is above what the ESP32 input tolerates, so **its output must go through a divider before the Hall input** (GPIO39 on both boards). Do not connect it directly.
 
-A 10 kΩ (top) / 20 kΩ (bottom) divider, the same as the current-sense inputs, scales a 5 V swing to under 3.3 V and a resting 2.5 V to about 1.7 V. Check the output range in the sensor's datasheet against your supply and pick a ratio that keeps the highest output under 3.3 V and the lowest above about 0.55 V at the pin (a ratio of at least 0.6, as 10k/20k gives): a reading of 400 counts or below is taken as a broken sensor connection. The firmware's Hall thresholds are settings, so they follow the ratio you choose. Keep the divider close to the ESP32 and add a small capacitor (for example 100 nF) from the Hall input to GND to calm noise.
+A 10 kΩ (top) / 20 kΩ (bottom) divider, the same as the current-sense inputs, scales a 5 V swing to under 3.3 V and a resting 2.5 V to about 1.7 V. Check the output range in the sensor's datasheet against your supply and pick a ratio that keeps the highest output under 3.3 V and the lowest above about 0.55 V at the pin (a ratio of at least 0.6, as 10k/20k gives): a reading of 400 counts or below is taken as a broken sensor connection. The firmware's Hall thresholds are settings, so they follow the ratio you choose. Keep the divider close to the ESP32 and add a small capacitor (for example 100 nF) from the Hall input to GND to calm noise. On the carrier v2.0 the divider, the capacitor and a clamp are on the board: the SS49E wires straight to J5.
 
 #### Keep motor noise off the Hall line
 
 The Hall input is an analog reading on a long cable next to a PWM-driven motor. Noise picked up on it reads as a false magnet. The firmware takes the median of nine samples each step and of the last five steps, and only counts a change of level that has held for 200 ms. That rides through bursts of noise, but it can't fix a signal that is wrong for longer:
 
 - **Route the Hall cable away from the motor wires**, and cross them at right angles where they must meet. Never share a cable or a conduit with the motor or the 12 V feed.
+- On the carrier v2.0 in the drive box the SS49E sits inside the box, a short lead from the board, so none of the long-cable measures below are needed.
 - **Twist the signal with its ground**, or use a shielded cable with the shield grounded **at the controller only** (an open, unconnected shield at the sensor end).
 - **Fit the capacitor at the ESP32 pin**: 100 nF (or up to 1 µF) from the Hall input to GND, right next to the board, after the divider. At the sensor end it does little against noise picked up along the cable.
 - **Place the magnets for a large swing**: each end's reading should sit several hundred counts from the reading in between (the calibration run and the teach refuse less than 300, and suggest moving the magnet closer). Put each threshold about halfway between, never just past the magnet's reading, so noise can't carry the reading across it.
@@ -180,6 +186,7 @@ Internal pull-ups are weak (tens of kΩ). Over a long cable in a noisy place, su
 
 The polarity is fixed, not a setting:
 
+- Park switches are optional: none, one or two, and N.I.N.A. alone can confirm the park. The standard sensor is a **magnetic reed switch** (normally open) and a magnet, mounted on the mount so it closes only at park: a dry contact that needs no power.
 - **Park switch**: wire a contact that **closes when the mount is parked**. Closed (low) = parked. A broken wire or an open contact reads "not parked", which is the safe way round: the roof then won't close. The opposite wiring would read a broken wire as parked, so it isn't offered.
 - A level counts once it has been read three times in a row (40 ms). Before that, and if the input chatters for more than a second without three equal readings in a row, it reads `unreadable`: not parked.
 

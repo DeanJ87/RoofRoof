@@ -10,6 +10,9 @@ The USB package flashes every part of the firmware at once: the bootloader, the 
 
 You need a computer with Python (for `esptool`) and a USB data cable. There is no browser flasher.
 
+!!! warning "There is no release yet"
+    RoofRoof has no GitHub release yet, so there is no USB package to download. Until there is, build from source ([BUILD.md](https://github.com/DeanJ87/RoofRoof/blob/main/BUILD.md)) and flash with PlatformIO, or flash the built files with the esptool command below.
+
 ---
 
 ## esptool

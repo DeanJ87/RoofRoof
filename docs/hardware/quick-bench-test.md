@@ -4,6 +4,9 @@ description: "A quick bench test of the RoofRoof controller, the IBT-2 and the 1
 
 # Quick bench test without the Hall sensor
 
+!!! note "ESP32 DevKit pins"
+    The pin numbers and readings on this page are for the ESP32 DevKit (and the WT32-ETH01 carrier v1). The carrier v2.0's connectors are on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet.
+
 This page is for a first look at the real controller moving the real motor on the bench, when the SS49E Hall sensor and its magnets don't exist yet. An ESP32, an IBT-2, the 12 V worm motor and a weather source (an [SQMeter](https://github.com/DeanJ87/SQMeter)) are enough. A potentiometer, or two resistors, stands in for the Hall sensor.
 
 !!! danger "This does not replace the commissioning guide"
@@ -41,11 +44,11 @@ Flash the standard `esp32dev` build over USB, not `esp32dev_bench`. The bench bu
 ~/.platformio/penv/bin/pio run -e esp32dev -t uploadfs   # the web UI (filesystem image)
 ```
 
-The release's [USB package](../getting-started/usb-flash.md) with esptool flashes the same standard firmware, if you'd rather not build. A new board then starts the RoofRoof-Setup hotspot: follow [First Boot](../getting-started/first-setup.md) to put it on your WiFi.
+There is no release yet, so building from a checkout ([BUILD.md](https://github.com/DeanJ87/RoofRoof/blob/main/BUILD.md)) is the way to get the firmware; once there is a release, its [USB package](../getting-started/usb-flash.md) with esptool will flash the same standard firmware. A new board then starts the RoofRoof-Setup hotspot: follow [First Boot](../getting-started/first-setup.md) to put it on your WiFi.
 
 ## Stand-in for the Hall sensor
 
-The controller reads GPIO39 as raw counts (0 to 4095, the median of five readings) and classifies them. With the defaults (`roof.hallHighEnd` is `open`):
+The controller reads GPIO39 as raw counts (0 to 4095: the median of nine readings per step, then of the last five steps) and classifies them. With the defaults (`roof.hallHighEnd` is `open`):
 
 | Reading | Counts (default thresholds) | Meaning |
 |---|---|---|
