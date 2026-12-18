@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 is the native (Go) compiler. typescript-eslint 8.x supports
+      # TypeScript >=4.8.4 <6.1.0 only (8.76 included), so `npm ci` fails with ERESOLVE
+      # (Dependabot PR #70). Take the major once typescript-eslint supports it.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
@@ -17,6 +23,15 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # The quality gate (tools/quality/check.py) compares findings with a committed
+      # baseline, so the LLVM tools are a deliberate, separate upgrade. 23.x (from 19.x):
+      # clang-format reformats 12 C++ files and clang-tidy adds ~170 new findings
+      # (mostly bugprone-signed-bitwise across lib/). Patch/minor updates still come through.
+      - dependency-name: "clang-format"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "clang-tidy"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
