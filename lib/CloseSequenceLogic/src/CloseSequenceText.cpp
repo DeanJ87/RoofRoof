@@ -157,8 +157,9 @@ namespace SQM
                             "Roof not at an end: mount not parked",
                             withWhy(
                                 because + ". " +
-                                    (why.empty() ? std::string("The roof isn't at an end with the mount not parked: moving the roof or "
-                                                               "the telescope would hit the beams. A person must check.")
+                                    (why.empty() ? std::string(
+                                                       "The roof isn't at an end with the mount not parked: moving the roof or "
+                                                       "the telescope would hit the beams. A person must check.")
                                                  : why) +
                                     " RoofRoof doesn't ask N.I.N.A. to park or close the roof until the roof is at an end or the "
                                     "mount is parked.",

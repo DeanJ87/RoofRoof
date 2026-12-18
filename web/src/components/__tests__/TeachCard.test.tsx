@@ -162,7 +162,7 @@ describe('TeachCard', () => {
     expect(posts[1]).toEqual({ path: '/api/roof/jog', body: { direction: 'open', attended: true, id: 4 }, header: '1' });
     expect(open).toHaveAttribute('aria-pressed', 'true');
     fireEvent.pointerUp(open);
-    await waitFor(() => expect(posts.at(-1)?.body).toEqual({ direction: 'open', attended: true, id: 4, release: true }));
+    await waitFor(() => expect(posts[posts.length - 1]?.body).toEqual({ direction: 'open', attended: true, id: 4, release: true }));
     const count = posts.length;
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(posts.length).toBe(count); // no keep-alive after the release
@@ -235,7 +235,7 @@ describe('TeachCard', () => {
     const stop = await teachCard().findByRole('button', { name: 'Stop' });
     expect(stop).toBeEnabled();
     fireEvent.click(stop);
-    await waitFor(() => expect(posts.at(-1)).toEqual({ path: '/api/roof/stop', body: null, header: '1' }));
+    await waitFor(() => expect(posts[posts.length - 1]).toEqual({ path: '/api/roof/stop', body: null, header: '1' }));
   });
 
   it('marks a place and shows the readings taken', async () => {

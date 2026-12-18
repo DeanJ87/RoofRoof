@@ -65,10 +65,11 @@ void test_settings_json_shape()
 
 void test_full_settings_round_trip()
 {
-    const Config c = applied(R"({"safety":{"http":{"enabled":true,"url":"http://sqmeter.local/api/safety"},)"
-                             R"("mqtt":{"enabled":true,"topic":"obs/sqmeter"},"staleSeconds":120,"rainContact":true},)"
-                             R"("mqtt":{"enabled":true,"broker":"10.0.0.2","topic":"roofroof"},)"
-                             R"("park":{"nina":{"url":"http://[fd00::20]:1888","api":"v2"},"switches":"two","timeoutSeconds":600}})");
+    const Config c = applied(
+        R"({"safety":{"http":{"enabled":true,"url":"http://sqmeter.local/api/safety"},)"
+        R"("mqtt":{"enabled":true,"topic":"obs/sqmeter"},"staleSeconds":120,"rainContact":true},)"
+        R"("mqtt":{"enabled":true,"broker":"10.0.0.2","topic":"roofroof"},)"
+        R"("park":{"nina":{"url":"http://[fd00::20]:1888","api":"v2"},"switches":"two","timeoutSeconds":600}})");
     TEST_ASSERT_TRUE(c.safety.httpEnabled);
     TEST_ASSERT_EQUAL_STRING("http://sqmeter.local", c.safety.httpUrl.c_str());
     TEST_ASSERT_TRUE(c.safety.mqttEnabled);

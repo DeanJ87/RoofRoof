@@ -411,7 +411,7 @@ describe('Wizard', () => {
     fireEvent.click(button('Finish'));
     expect(await screen.findByText(/Setup finished/)).toBeInTheDocument();
     expect(await question()).toHaveTextContent('Your roof is set up.');
-    expect(saves.at(-1)?.setup).toEqual({ state: 'done', step: 0 });
+    expect(saves[saves.length - 1]?.setup).toEqual({ state: 'done', step: 0 });
     expect(screen.getByRole('link', { name: 'Commissioning guide' })).toHaveAttribute(
       'href',
       expect.stringContaining('docs/hardware/commissioning.md'),
