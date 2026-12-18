@@ -85,7 +85,7 @@ No trailing period. No "WIP" commits in PRs — squash before opening.
 
 ## Docs
 
-Documentation lives in `docs/` and is built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/). Edit the relevant `.md` file. There is no public docs site: CI builds the docs and the demo on every pull request and on `main` and uploads them as the `site` artifact (**Docs & Demo** workflow). Docs describe what exists now; a page for something a later spec adds says so.
+Documentation lives in `docs/` and is built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/). Edit the relevant `.md` file. CI builds the docs and the demo on every pull request and on `main` and uploads them as the `site` artifact (**Docs & Demo** workflow); from `main` they are published on GitHub Pages at <https://deanj87.github.io/RoofRoof/>. Docs describe what exists now; a page for something a later spec adds says so.
 
 Preview locally:
 ```bash

@@ -61,7 +61,7 @@ cd web
 ESP32_IP=<device-ip> npm run dev
 ```
 
-**Docs preview** (CI builds the docs on every pull request and uploads `site/` as an artifact; there is no public docs site):
+**Docs preview** (CI builds the docs on every pull request and uploads `site/` as an artifact; `main` is published at <https://deanj87.github.io/RoofRoof/>):
 ```bash
 python3 -m venv .venv-docs && .venv-docs/bin/pip install -r docs/requirements.txt
 .venv-docs/bin/mkdocs serve

@@ -1,12 +1,12 @@
 ---
-description: "Try the RoofRoof web UI in your browser, with no hardware: an emulated device running the real firmware logic. Run it locally or from the CI artifact."
+description: "Try the RoofRoof web UI in your browser, with no hardware: an emulated device running the real firmware logic. Open it online, or run it locally or from the CI artifact."
 ---
 
 # Live Demo
 
 The demo is a simulated RoofRoof in your browser. It runs **the firmware's own code** - the settings rules, the alert engine and the ASCOM Alpaca API, compiled to WebAssembly - so it behaves the way a real device does. No hardware, no account.
 
-There is **no public demo site**. The demo is built by CI and shipped inside the docs artifact, or you can run it from a checkout.
+**[Open the demo](https://deanj87.github.io/RoofRoof/demo/)** (published with these docs on GitHub Pages), or run it from the CI artifact or a checkout.
 
 The demo has a **simulated roof**: the firmware's own motion logic, command checks, close-on-unsafe sequence and roof alerts, driving a simulated motor, magnets and Hall sensor. See [The roof](#the-roof).
 
@@ -17,6 +17,10 @@ With **Settings → Device → Diagnostics → Advanced diagnostics** on, the si
 ---
 
 ## Run it
+
+=== "Online"
+
+    Open <https://deanj87.github.io/RoofRoof/demo/>. The API explorer is at <https://deanj87.github.io/RoofRoof/demo/explorer/>. It is rebuilt from `main` with the docs.
 
 === "From the CI artifact"
 
@@ -116,7 +120,7 @@ Changes last until you close the tab - a refresh keeps them. **Reset demo** in t
 
 ## API explorer
 
-The API explorer (at `demo/explorer/` in the artifact) lists every REST API route from the [OpenAPI description](api/reference.md). Pick one and **Test Request**: the demo's emulated RoofRoof answers in your browser, and each route shows a `curl` line to run against your own device.
+The API explorer (at `demo/explorer/`, [online](https://deanj87.github.io/RoofRoof/demo/explorer/) or in the artifact) lists every REST API route from the [OpenAPI description](api/reference.md). Pick one and **Test Request**: the demo's emulated RoofRoof answers in your browser, and each route shows a `curl` line to run against your own device.
 
 ---
 

@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 
-{#- RoofRoof's docs are a CI artifact, so there is
-    no public address: no link-preview or search-engine metadata, and site_url
-    stays empty. -#}
+{#- RoofRoof's docs are published on GitHub Pages (site_url in mkdocs.yml).
+    No extra link-preview metadata is added here. -#}
 
 {#- Diagrams (spec 024): Material fetches mermaid from unpkg unless a global
     `mermaid` already exists when its bundle runs, so load the pinned copy the

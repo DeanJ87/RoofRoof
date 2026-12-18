@@ -4,6 +4,9 @@ description: "Commissioning a new RoofRoof roof controller, in order: wiring and
 
 # Commissioning guide
 
+!!! note "Pins and readings for v1 and the DevKit"
+    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, use the connector table and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet. The general rules here still apply.
+
 This is the one ordered procedure for bringing a new roof controller into service, from a bare board on the bench to a roof that closes itself in the rain. Do the stages in order. Each stage rests on the ones before it, and the order is the safety order:
 
 1. the motor stays **disconnected** until the controller has been shown to hold the driver off, refuse what it should refuse and stop what it should stop;

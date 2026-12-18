@@ -4,6 +4,9 @@ description: "Printable commissioning checklist for a RoofRoof roof controller: 
 
 # Commissioning checklist
 
+!!! note "Pins and readings for v1 and the DevKit"
+    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, use the connector table and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet. The general rules here still apply.
+
 Print this page (the browser's print view drops the menus) and tick each box as you go. The step numbers are those of the [commissioning guide](commissioning.md), which says how to do each check. Go in order and **stop at a failed box**.
 
 | | |

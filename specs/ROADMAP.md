@@ -43,7 +43,7 @@ The constitution (`.specify/memory/constitution.md`) governs everything: Motion 
   - Check the current docs and record the exact endpoints and fields in that spec's research.md.
 - **Safety source:** SQMeter `GET /api/safety` (a `safe` flag plus `reasonFlags`; bit 9 is rain, bit 10 is a rain-sensor fault; fail-safe) and/or SQMeter's MQTT safe topic. Spec 023 removed the local rain contact: rain comes from SQMeter's rain gauge. Read SQMeter's spec 013 contract in ~/Projects/SQMeter for the exact payloads.
 - **Home Assistant MQTT discovery: yes**, extending `lib/HaDiscovery`, with a `cover` entity for the roof.
-- **English only** (the i18n framework stays). **Manual updates only** (upload, no GitHub check). The repo is private, and docs and demo are CI artifacts.
+- **English only** (the i18n framework stays). **Manual updates only** (upload, no GitHub check). The docs and demo were CI artifacts while the repo was private; since the repo went public they are published on GitHub Pages (<https://deanj87.github.io/RoofRoof/>).
 
 ## Specs
 

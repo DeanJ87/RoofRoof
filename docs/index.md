@@ -17,7 +17,7 @@ RoofRoof is firmware for an ESP32 that drives an observatory roll-off roof throu
 !!! note "Setting up a new roof"
     The device serves its web UI, a REST API, live status, MQTT with Home Assistant discovery, an ASCOM Alpaca server and push alerts, and it holds the motor driver off from the start of `setup()`, on an ESP32 DevKit (WiFi) or a WT32-ETH01 (wired Ethernet). **It moves the roof on an authenticated REST command** ([REST API](api/rest.md#roof)) **an ASCOM Alpaca Dome command** ([ASCOM Alpaca](user-guide/alpaca.md)) **or, when switched on, an MQTT command** ([MQTT](user-guide/mqtt.md#roof-commands)): open only while the weather is safe, close only onto a parked mount. The roof's state goes out over MQTT, with a Home Assistant cover. The dashboard's [Roof card](user-guide/dashboard.md#roof) shows it live, with Open, Close and Stop. A new roof is brought into service with the [commissioning guide](hardware/commissioning.md).
 
-There is no public docs site: these docs and the [live demo](live-demo.md) are built by CI and downloaded as an artifact.
+These docs and the [live demo](live-demo.md) are published at <https://deanj87.github.io/RoofRoof/>. To build a controller of your own, start with [Build & order](hardware/build-and-order.md).
 
 <!-- diagram: DIA-01
 sources: src/main.cpp#setup include/WebServer.h include/MQTTClient.h include/AlertDispatcher.h include/MotorDriver.h include/TimeManager.h

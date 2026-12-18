@@ -1,5 +1,6 @@
-# RoofRoof documentation. The docs are a CI artifact
-# with no public address, so keep crawlers out if one is ever served.
+# RoofRoof documentation, published on GitHub Pages.
 
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://deanj87.github.io/RoofRoof/sitemap.xml

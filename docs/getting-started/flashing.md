@@ -6,7 +6,10 @@ description: "Flash RoofRoof firmware onto an ESP32 DevKit over USB, or a WT32-E
 
 Flash your ESP32 over USB once; after that it can be updated over the network (WiFi or, on a WT32-ETH01, Ethernet) by uploading a file on its Updates page ([Updates](../user-guide/ota.md)). RoofRoof has no browser flasher: use `esptool` from a computer with a USB data cable, or a USB-serial adapter for a [WT32-ETH01](#wt32-eth01-the-first-flash).
 
-The files come from the repository's GitHub release assets (anyone can download them) or from a CI run's artifacts (you need a GitHub login), or from your own build ([BUILD.md](https://github.com/DeanJ87/RoofRoof/blob/main/BUILD.md)).
+!!! warning "There is no release yet"
+    RoofRoof has no GitHub release or tag yet, so there are no release files to download. Build the firmware and the web UI from source as [BUILD.md](https://github.com/DeanJ87/RoofRoof/blob/main/BUILD.md) describes (or take them from a CI run's artifacts, which needs a GitHub login), then flash them with PlatformIO or with esptool as below. The table under [What's in a Release](#whats-in-a-release) describes what a release will contain once there is one.
+
+These instructions are for the classic ESP32 boards (an ESP32 DevKit or a WT32-ETH01). The carrier v2.0's ESP32-S3-ETH isn't supported by the firmware yet ([Build & order](../hardware/build-and-order.md)).
 
 ---
 

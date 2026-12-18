@@ -1,8 +1,7 @@
 site_name: RoofRoof
 site_description: "ESP32 firmware and web UI for an observatory roll-off-roof controller: ASCOM Alpaca for N.I.N.A., MQTT, Home Assistant and alerts."
-# Empty on purpose: the docs are a CI artifact,
-# so links are relative and there is no public address.
-site_url: ""
+# The docs are published on GitHub Pages (Docs & Demo workflow, on main).
+site_url: https://deanj87.github.io/RoofRoof/
 repo_url: https://github.com/DeanJ87/RoofRoof
 repo_name: DeanJ87/RoofRoof
 edit_uri: edit/main/docs/
@@ -102,6 +101,7 @@ nav:
   - Integration:
     - Home Assistant and MQTT topics: integration/home-assistant.md
   - Hardware:
+    - Build & order: hardware/build-and-order.md
     - Wiring: hardware/wiring.md
     - Commissioning guide: hardware/commissioning.md
     - Commissioning checklist: hardware/commissioning-checklist.md

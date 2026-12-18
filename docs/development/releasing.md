@@ -54,7 +54,7 @@ The tag starts the **Build Firmware & LittleFS** workflow. Its release job:
 3. writes the release notes and banner from the changelog section (`tools/release/notes.mjs`). If `CHANGELOG.md` has no section for the tag, the job stops here and nothing is published;
 4. publishes the release with the banner at the top, the changelog section and GitHub's list of merged pull requests.
 
-The assets are `roofroof-l2-firmware-<tag>.bin`, `roofroof-l2-littlefs-<tag>.bin`, `roofroof-l2-usb-<tag>.zip` and `roofroof-openapi-<tag>.json`, plus the banner. There are no language files, and the release does not start a docs deploy: the docs and the demo are built by **Docs & Demo** on every pull request and on `main`, as the `site` artifact.
+The assets are `roofroof-l2-firmware-<tag>.bin`, `roofroof-l2-littlefs-<tag>.bin`, `roofroof-l2-usb-<tag>.zip` and `roofroof-openapi-<tag>.json`, plus the banner. There are no language files, and the release does not start a docs deploy: the docs and the demo are built by **Docs & Demo** on every pull request and on `main`, as the `site` artifact, and each push to `main` publishes them on [GitHub Pages](https://deanj87.github.io/RoofRoof/).
 
 ## 4. Check it
 

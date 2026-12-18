@@ -174,4 +174,4 @@ To force the hotspot again (reset WiFi config):
 esptool.py --chip esp32 --port PORT erase_flash
 ```
 
-Then re-flash from the release binaries.
+Then flash the firmware and the web UI again ([Flashing](flashing.md); there is no release yet, so from your own build).
