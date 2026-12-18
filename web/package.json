@@ -47,7 +47,7 @@
     "postcss": "^8.5.25",
     "prettier": "^3.9.9",
     "terser": "^5.46.1",
-    "typescript": "^5.3.3",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.71.1",
     "vite": "8.3.4",
     "vitest": "^4.1.12"
