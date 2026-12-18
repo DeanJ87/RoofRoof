@@ -416,3 +416,106 @@
     page-break-after: avoid;
   }
 }
+
+/* Hardware pictures (Build & order): a grid of renders, each a link to the
+   full-size image, and the drive box's 3D viewer. */
+.md-typeset .rr-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin: 1em 0;
+}
+
+.md-typeset .rr-gallery figure {
+  margin: 0;
+  width: auto;
+}
+
+/* md_in_html leaves a line break between the picture and its caption. */
+.md-typeset .rr-gallery figure > br {
+  display: none;
+}
+
+.md-typeset .rr-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--sqm-line);
+  border-radius: 6px;
+  background: var(--sqm-panel);
+}
+
+.md-typeset .rr-gallery figcaption {
+  max-width: none;
+  margin-top: 0.4em;
+  color: var(--sqm-muted);
+  font-size: 0.7rem;
+}
+
+.md-typeset .rr-gallery--light img {
+  background: #f8f8f8;
+}
+
+.md-typeset img.rr-thumb {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  height: auto;
+  margin: 0 0 1em;
+  border: 1px solid var(--sqm-line);
+  border-radius: 6px;
+}
+
+.md-typeset .rr-model {
+  margin: 1em 0;
+  border: 1px solid var(--sqm-line);
+  border-radius: 6px;
+  background: var(--sqm-panel);
+  padding: 0.6rem;
+}
+
+.md-typeset .rr-model model-viewer {
+  display: block;
+  width: 100%;
+  height: 26rem;
+  max-height: 70vh;
+  background: var(--sqm-panel-2);
+  border-radius: 4px;
+  --poster-color: transparent;
+}
+
+.md-typeset .rr-model-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.md-typeset .rr-model-parts button {
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--sqm-line);
+  border-radius: 4px;
+  background: var(--sqm-panel-3);
+  color: var(--sqm-text);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.md-typeset .rr-model-parts button[aria-pressed="true"] {
+  border-color: var(--sqm-cyan);
+  color: var(--sqm-cyan);
+}
+
+.md-typeset .rr-model-parts button:focus-visible {
+  outline: 2px solid var(--sqm-cyan);
+  outline-offset: 2px;
+}
+
+.md-typeset .rr-model-status {
+  margin: 0.4rem 0 0;
+  color: var(--sqm-muted);
+  font-size: 0.7rem;
+}

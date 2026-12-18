@@ -19,6 +19,8 @@ RoofRoof is firmware for an ESP32 that drives an observatory roll-off roof throu
 
 These docs and the [live demo](live-demo.md) are published at <https://deanj87.github.io/RoofRoof/>. To build a controller of your own, start with [Build & order](hardware/build-and-order.md).
 
+[![Angled 3D render of the RoofRoof carrier board v2.0 with its parts fitted. Opens the Build & order page.](hardware/images/carrier-v2.0-angle.webp){ .rr-thumb loading=lazy }](hardware/build-and-order.md)
+
 <!-- diagram: DIA-01
 sources: src/main.cpp#setup include/WebServer.h include/MQTTClient.h include/AlertDispatcher.h include/MotorDriver.h include/TimeManager.h
 blocking: false
