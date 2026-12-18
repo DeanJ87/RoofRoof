@@ -1,5 +1,7 @@
 #include "KeptAlert.h"
 
+#include <utility>
+
 namespace SQM
 {
     namespace CloseSeq
@@ -103,11 +105,11 @@ namespace SQM
                 std::pair<std::string, std::string> var;
                 if (!getText(data, end, at, var.first) || !getText(data, end, at, var.second))
                     return false;
-                kept.alert.vars.push_back(var);
+                kept.alert.vars.push_back(std::move(var));
             }
             if (at != end)
                 return false;
-            out = kept;
+            out = std::move(kept);
             return true;
         }
 

@@ -76,13 +76,15 @@ void test_nothrow_new_returns_null_when_memory_runs_out()
 
 void test_nothrow_new_of_zero_bytes_is_a_distinct_pointer()
 {
-    void *a = operator new(0, std::nothrow);
-    void *b = operator new(0, std::nothrow);
+    // A new-expression paired with its delete, so each block goes back the way
+    // it came (zero-length arrays ask operator new[] for zero bytes).
+    char *a = new (std::nothrow) char[0];
+    char *b = new (std::nothrow) char[0];
     TEST_ASSERT_NOT_NULL(a);
     TEST_ASSERT_NOT_NULL(b);
     TEST_ASSERT_TRUE(a != b);
-    operator delete(a);
-    operator delete(b);
+    delete[] a;
+    delete[] b;
 }
 
 int main()

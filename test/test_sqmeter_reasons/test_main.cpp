@@ -119,8 +119,9 @@ void test_reasons_never_cut_a_utf8_character(void)
     TEST_ASSERT_EQUAL_UINT32(159, kept.size());
     TEST_ASSERT_EQUAL_STRING(
         "ab",
-        cleanReasonText("a\x01"
-                        "b\x7F")
+        cleanReasonText(
+            "a\x01"
+            "b\x7F")
             .c_str());
     TEST_ASSERT_EQUAL_STRING("abc", cleanReasonText("abcdef", 3).c_str());
 }

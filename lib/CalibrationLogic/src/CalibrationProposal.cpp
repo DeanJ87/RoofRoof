@@ -161,12 +161,13 @@ namespace SQM
                     sum += topLegFullSpeed(*top[i], m.travelMm, slow, old.slowDutyPercent);
                 if (n > 0)
                     return rounded(sum / n);
-                warnings.push_back(Problem{
-                    "fullSpeedEstimated",
-                    format(
-                        "No top-duty pass: the full speed is the slow speed scaled from %u %% to 100 %%, which a heavy roof doesn't "
-                        "reach; run the top-duty pass to measure it",
-                        static_cast<unsigned>(old.slowDutyPercent))});
+                warnings.push_back(
+                    Problem{
+                        "fullSpeedEstimated",
+                        format(
+                            "No top-duty pass: the full speed is the slow speed scaled from %u %% to 100 %%, which a heavy roof doesn't "
+                            "reach; run the top-duty pass to measure it",
+                            static_cast<unsigned>(old.slowDutyPercent))});
                 return rounded(slow * 100.0 / std::max<uint8_t>(old.slowDutyPercent, 1));
             }
 
@@ -297,13 +298,14 @@ namespace SQM
                 for (uint8_t i = 0; i < m.legCount; ++i)
                     peak = std::max(peak, m.legs[i].electrical.ampsPeak);
                 if (peak >= CURRENT_WARN_FRACTION * m.maxCurrentAmps)
-                    p.warnings.push_back(Problem{
-                        "currentNearLimit",
-                        format(
-                            "The running current peaked at %.1f A, %.0f %% of the %.1f A limit",
-                            peak,
-                            peak * 100.0f / m.maxCurrentAmps,
-                            m.maxCurrentAmps)});
+                    p.warnings.push_back(
+                        Problem{
+                            "currentNearLimit",
+                            format(
+                                "The running current peaked at %.1f A, %.0f %% of the %.1f A limit",
+                                peak,
+                                peak * 100.0f / m.maxCurrentAmps,
+                                m.maxCurrentAmps)});
             }
         } // namespace
 

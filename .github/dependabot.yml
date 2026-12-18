@@ -11,6 +11,11 @@ updates:
       # (Dependabot PR #70). Take the major once typescript-eslint supports it.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # Preact 11 changes its types (no MutableRef, RefObject<T | null>, stricter
+      # input event unions), so the UI no longer typechecks (Dependabot PR #88).
+      # Take the major as its own change that ports the components.
+      - dependency-name: "preact"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "pip"
     directories:
       - "/docs"
@@ -20,9 +25,9 @@ updates:
     open-pull-requests-limit: 5
     ignore:
       # The quality gate (tools/quality/check.py) compares findings with a committed
-      # baseline, so the LLVM tools are a deliberate, separate upgrade. 23.x (from 19.x):
-      # clang-format reformats 12 C++ files and clang-tidy adds ~170 new findings
-      # (mostly bugprone-signed-bitwise across lib/). Patch/minor updates still come through.
+      # baseline, so the LLVM tools are a deliberate, separate upgrade: a new major
+      # reformats files and adds checks (23.x reformatted 12 files and added
+      # bugprone-signed-bitwise, now off in .clang-tidy). Patch/minor updates still come through.
       - dependency-name: "clang-format"
         update-types: ["version-update:semver-major"]
       - dependency-name: "clang-tidy"

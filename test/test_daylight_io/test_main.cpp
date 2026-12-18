@@ -355,8 +355,12 @@ void test_settings_defaults_and_round_trip(void)
     TEST_ASSERT_EQUAL_UINT8(2, c.alerts.daylightClosed.level);
     TEST_ASSERT_EQUAL_UINT8(2, c.alerts.daylightUnknown.level);
     std::string error;
-    TEST_ASSERT_TRUE(Config::applyJson(
-        R"({"daylight":{"mode":"close","sunAltitudeDeg":-6},"location":{"set":true,"latitude":51.5,"longitude":-0.12}})", c, true, &error));
+    TEST_ASSERT_TRUE(
+        Config::applyJson(
+            R"({"daylight":{"mode":"close","sunAltitudeDeg":-6},"location":{"set":true,"latitude":51.5,"longitude":-0.12}})",
+            c,
+            true,
+            &error));
     const auto back = Config::fromJson(c.toJson());
     TEST_ASSERT_TRUE(back.has_value());
     TEST_ASSERT_EQUAL(DaylightConfig::Mode::Close, back->daylight.mode);

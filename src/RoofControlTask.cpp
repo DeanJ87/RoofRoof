@@ -189,8 +189,9 @@ namespace SQM
         {
             // The watchdog dropped EN: latch it (output off), then let EN be used again.
             ++watchdogTrips;
-            latchExternal(RoofIo::externalRecord(
-                RoofIo::FaultCause::Watchdog, static_cast<float>(in.gapMs), static_cast<float>(RoofIo::WATCHDOG_LIMIT_MS)));
+            latchExternal(
+                RoofIo::externalRecord(
+                    RoofIo::FaultCause::Watchdog, static_cast<float>(in.gapMs), static_cast<float>(RoofIo::WATCHDOG_LIMIT_MS)));
             MotorDriver::clearTrip();
         }
         takePendingSettings();
@@ -233,8 +234,9 @@ namespace SQM
         // Spec 030: N.I.N.A. lost; spec 039: a person's confirmed open past the park.
         if (RoofIo::interlockLost(status, now, guard.closeParkOverride(), guard.closeNinaLost(), guard.openParkOverride()))
         {
-            latchExternal(RoofIo::externalRecord(
-                RoofIo::FaultCause::ParkInterlock, static_cast<float>(RoofIo::interlockRecordBits(status, now)), 0.0f));
+            latchExternal(
+                RoofIo::externalRecord(
+                    RoofIo::FaultCause::ParkInterlock, static_cast<float>(RoofIo::interlockRecordBits(status, now)), 0.0f));
             return;
         }
         // Constitution III: no opening while the weather isn't safe; spec 013:

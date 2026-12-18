@@ -336,7 +336,7 @@ class DemoDevice {
   }
 
   private restore() {
-    let saved: Saved | null = null;
+    let saved: Saved | null;
     try {
       saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
     } catch {

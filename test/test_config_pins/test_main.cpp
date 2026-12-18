@@ -279,9 +279,10 @@ void test_a_non_object_analog_input_is_refused()
 // A Custom setup survives the settings' JSON (as stored, and as the page re-sends it).
 void test_a_custom_analog_setup_round_trips()
 {
-    const Config c = applied(R"({"analog":{"preset":"custom","supply":{"top":100000,"bottom":20000,"gain":1.0325,"offsetVolts":0.25},)"
-                             R"("hall":{"top":4700,"bottom":10000},"currentR":{"top":10000,"bottom":22000,"gain":0.97,"offsetAmps":-0.2},)"
-                             R"("currentL":{"top":10000,"bottom":20000,"gain":1.1,"offsetAmps":0.15}}})");
+    const Config c = applied(
+        R"({"analog":{"preset":"custom","supply":{"top":100000,"bottom":20000,"gain":1.0325,"offsetVolts":0.25},)"
+        R"("hall":{"top":4700,"bottom":10000},"currentR":{"top":10000,"bottom":22000,"gain":0.97,"offsetAmps":-0.2},)"
+        R"("currentL":{"top":10000,"bottom":20000,"gain":1.1,"offsetAmps":0.15}}})");
     std::string error;
     Config reloaded = Config::createDefault();
     TEST_ASSERT_TRUE_MESSAGE(Config::applyJson(c.toJson(false, false), reloaded, false, &error), error.c_str());
