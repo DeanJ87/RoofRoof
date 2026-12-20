@@ -183,8 +183,9 @@ void test_stored_parts_round_trip()
     TEST_ASSERT_EQUAL_UINT8(4, loaded->alerts.clientLost.level);
     TEST_ASSERT_EQUAL_STRING("Gone for {silent_for}", loaded->alerts.clientLost.message.c_str());
     // As spliced by Config::spliceStored.
-    const auto spliced = Config::fromJson(Config::spliceStored(
-        cfg.toJson(false, false), cfg.alertsToJson(false, Config::AlertsPart::Main), cfg.alertsToJson(false, Config::AlertsPart::Client)));
+    const auto mainAlerts = cfg.alertsToJson(false, Config::AlertsPart::Main);
+    const auto spliced =
+        Config::fromJson(Config::spliceStored(cfg.toJson(false, false), mainAlerts, cfg.alertsToJson(false, Config::AlertsPart::Client)));
     TEST_ASSERT_TRUE(spliced.has_value());
     TEST_ASSERT_EQUAL_UINT32(90, spliced->alerts.clientSilentSeconds);
 }

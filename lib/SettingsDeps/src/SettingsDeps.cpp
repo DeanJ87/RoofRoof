@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <initializer_list>
+#include <iterator>
 
 namespace SQM
 {
@@ -10,8 +11,9 @@ namespace SQM
         namespace
         {
             // Same codes, texts and fix targets as catalogue.json (a native
-            // test compares them).
-            const std::vector<Reason> REASONS = {
+            // test compares them). A plain array is constant-initialised: no
+            // allocation, at start-up or on the alert path (test_alert_heap).
+            const Reason REASONS[] = {
                 {"alerts-off", "Alerts are off", "alerts#alerts"},
                 {"mqtt-off", "MQTT is off", "network#mqtt"},
                 {"mqtt-disconnected", "Broker not connected", "network#mqtt"},
@@ -277,7 +279,9 @@ namespace SQM
 
         const std::vector<Reason> &reasons()
         {
-            return REASONS;
+            // Built on first use: only the catalogue test asks for the list.
+            static const std::vector<Reason> LIST(std::begin(REASONS), std::end(REASONS));
+            return LIST;
         }
 
         const char *stateName(State state)

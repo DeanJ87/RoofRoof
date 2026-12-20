@@ -201,8 +201,13 @@ void test_a_save_over_settings_stored_before_spec_022(void)
     std::string reason;
     const std::string body = R"({"ota":{"enabled":false}})";
     TEST_ASSERT_TRUE_MESSAGE(Config::applyJson(body, next, true, &reason), reason.c_str());
-    TEST_ASSERT_TRUE(ConfigSave::stampTestBox(
-        stored.testBox, next.testBox, ConfigSave::sendsTestBoxHours(body), ConfigSave::Clock{true, static_cast<uint32_t>(NOW)}, &reason));
+    TEST_ASSERT_TRUE(
+        ConfigSave::stampTestBox(
+            stored.testBox,
+            next.testBox,
+            ConfigSave::sendsTestBoxHours(body),
+            ConfigSave::Clock{true, static_cast<uint32_t>(NOW)},
+            &reason));
     TEST_ASSERT_FALSE(next.ota.enabled);
     TEST_ASSERT_FALSE(next.testBox.any());
     TEST_ASSERT_EQUAL_UINT32(0, next.testBox.until);

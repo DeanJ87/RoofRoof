@@ -78,13 +78,18 @@ describe('Stop', () => {
       [null, refused('busy'), refused('restarting'), refused('hotspot')],
       [null, 'open', 'stop'],
     ] as const);
-    for (const [state, fault, weather, parkConfirmed, supplyLow, closePending, apMode, [connected, quiet], result, inFlight] of cases) {
+    // Collected and asserted once: ~73,000 cases, and an expect per case is
+    // took longer than the 5 s test timeout under vitest 5.
+    const wrong: string[] = [];
+    for (const c of cases) {
+      const [state, fault, weather, parkConfirmed, supplyLow, closePending, apMode, [connected, quiet], result, inFlight] = c;
       const s = status({ state, fault, weather, parkConfirmed, supplyLow, closePending }, apMode);
       const view = roofView(input({ live: live(s, { connected, quiet }), result, inFlight }));
-      expect(view.stop.disabled).toBe(false);
+      if (view.stop.disabled) wrong.push(`stop disabled: ${JSON.stringify(c)}`);
       // A greyed-out button never appears without its reason (constitution VII).
-      for (const b of [view.open, view.close]) expect(!b.disabled || b.busy || b.reason !== '').toBe(true);
+      for (const b of [view.open, view.close]) if (b.disabled && !b.busy && b.reason === '') wrong.push(`no reason: ${JSON.stringify(c)}`);
     }
+    expect(wrong).toEqual([]);
   });
 
   it('is enabled with no status at all', () => {
