@@ -59,7 +59,7 @@
     ]
   },
   "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "4.71.0"
+    "@rollup/rollup-linux-x64-gnu": "5.0.4"
   },
   "overrides": {
     "katex": "0.18.2",
