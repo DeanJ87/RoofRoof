@@ -37,6 +37,8 @@ namespace SQM
             Board::BoardId board = Board::BoardId::Esp32Devkit; // in effect
             Board::AnalogConfig analog;                         // saved (applied by the roof once no move is under way)
             Board::AnalogGates gates;                           // the saved roof settings' (Config::analogGates)
+            // Spec 054: the chip this firmware runs on; only its boards and presets are listed.
+            Board::Chip chip = Board::Chip::Esp32;
         };
         constexpr size_t PINS_DOCUMENT_BYTES = 6144;
         void writePinsDocument(JsonObject out, const PinsView &view);

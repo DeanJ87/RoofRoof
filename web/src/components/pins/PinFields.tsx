@@ -1,6 +1,6 @@
 import { FunctionalComponent } from 'preact';
 import type { BoardId, PinIssue, PinPreset, PinsConfig, PinsDocument } from '../../types';
-import { PIN_FUNCTIONS, boardLabel, functionLabel, presetLabel, suggestedPreset, withPreset } from '../../lib/pinsView';
+import { PIN_FUNCTIONS, boardLabel, functionLabel, isS3, presetLabel, suggestedPreset, withPreset } from '../../lib/pinsView';
 import { Field, NumberInput, SelectInput } from '../settings/controls';
 import { ChoiceGroup, Note, ReadingRow, type Choice } from '../ui';
 import { t } from '../../i18n';
@@ -14,6 +14,19 @@ import { deviceText } from '../../i18n/deviceMessage';
 export const presetChoices = (doc: PinsDocument | null, unset: boolean, wt32 = false): Choice[] => {
   const suggested = unset ? suggestedPreset(doc) : null;
   const badge = (preset: PinPreset) => (preset === suggested ? t('pins.suggested') : undefined);
+  const custom: Choice = { value: 'custom', icon: 'switch', title: presetLabel('custom'), detail: t('pins.presetDetail.custom') };
+  // Spec 054: the ESP32-S3-ETH's firmware offers only its own board.
+  if (isS3(doc))
+    return [
+      {
+        value: 's3eth-carrier-v2',
+        icon: 'link',
+        title: presetLabel('s3eth-carrier-v2'),
+        detail: t('pins.presetDetail.s3eth'),
+        badge: badge('s3eth-carrier-v2'),
+      },
+      custom,
+    ];
   return [
     {
       value: 'devkit',
@@ -30,15 +43,20 @@ export const presetChoices = (doc: PinsDocument | null, unset: boolean, wt32 = f
       detail: t('pins.presetDetail.wt32'),
       badge: badge('wt32-carrier-v1'),
     },
-    { value: 'custom', icon: 'switch', title: presetLabel('custom'), detail: t('pins.presetDetail.custom') },
+    custom,
   ];
+};
+
+const detectedNote = (doc: PinsDocument | null): string => {
+  if (isS3(doc)) return t('pins.detectedS3');
+  return doc?.detected === 'wt32-eth01' ? t('pins.detectedWt32') : t('pins.detectedNone');
 };
 
 /** With no board chosen yet: nothing is driven, and which preset the boot probe suggests. */
 export const UnsetNotes: FunctionalComponent<{ doc: PinsDocument | null }> = ({ doc }) => (
   <>
     <Note tone="warn">{t('pins.unsetNote')}</Note>
-    <Note>{doc?.detected === 'wt32-eth01' ? t('pins.detectedWt32') : t('pins.detectedNone')}</Note>
+    <Note>{detectedNote(doc)}</Note>
   </>
 );
 
@@ -73,7 +91,8 @@ export const PinRows: FunctionalComponent<{ pins: PinsConfig }> = ({ pins }) => 
   </div>
 );
 
-const BOARDS: BoardId[] = ['esp32-devkit', 'wt32-eth01'];
+// The boards Custom may name: the classic ESP32's two, or the ESP32-S3-ETH alone (spec 054).
+const boardsFor = (board: BoardId): BoardId[] => (board === 'esp32-s3-eth' ? ['esp32-s3-eth'] : ['esp32-devkit', 'wt32-eth01']);
 
 // The element id of an issue's note, so the pin it is about can point at it.
 const issueId = (prefix: string, issue: PinIssue) => `${prefix}-${issue.function ?? 'board'}-${issue.code}-${issue.pin}`;
@@ -90,7 +109,7 @@ export const CustomPins: FunctionalComponent<{
       <SelectInput
         dataField="pins.board"
         value={pins.board}
-        options={BOARDS.map((board) => ({ value: board, label: boardLabel(board) }))}
+        options={boardsFor(pins.board).map((board) => ({ value: board, label: boardLabel(board) }))}
         onChange={(board) => onChange({ ...pins, board: board as BoardId })}
       />
     </Field>

@@ -242,6 +242,7 @@
           "type": "string",
           "enum": [
             "l2",
+            "s3e16",
             "other"
           ]
         },
@@ -547,7 +548,8 @@
           "type": "string",
           "enum": [
             "esp32-devkit",
-            "wt32-eth01"
+            "wt32-eth01",
+            "esp32-s3-eth"
           ]
         },
         "preset": {
@@ -555,6 +557,7 @@
           "enum": [
             "devkit",
             "wt32-carrier-v1",
+            "s3eth-carrier-v2",
             "custom",
             "unset"
           ]

@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <utility>
+#include <vector>
 
 namespace SQM
 {
@@ -29,10 +30,12 @@ namespace SQM
                 }
             }
 
-            void writeBoards(JsonArray out)
+            void writeBoards(JsonArray out, Board::Chip chip)
             {
                 for (Board::BoardId board : {Board::BoardId::Esp32Devkit, Board::BoardId::Wt32Eth01, Board::BoardId::Esp32S3Eth})
                 {
+                    if (Board::boardChip(board) != chip)
+                        continue;
                     const Board::Facts facts = Board::facts(board, false, Board::boardChip(board));
                     JsonObject item = out.createNestedObject();
                     item["board"] = Board::boardName(board);
@@ -47,6 +50,14 @@ namespace SQM
                     }
                 }
             }
+            // The analog presets of the chip's boards (spec 054).
+            std::vector<Board::AnalogPreset> analogPresetsFor(Board::Chip chip)
+            {
+                if (chip == Board::Chip::Esp32S3)
+                    return {Board::AnalogPreset::S3EthCarrierV2};
+                return {Board::AnalogPreset::DevkitBench, Board::AnalogPreset::Wt32CarrierV11};
+            }
+
             void writeAnalogIssues(JsonArray out, const Board::AnalogConfig &analog, const Board::AnalogGates &gates, bool &valid)
             {
                 for (const Board::AnalogIssue &issue : Board::checkAnalog(analog, gates))
@@ -74,8 +85,7 @@ namespace SQM
             bool analogValid = true;
             writeAnalogIssues(out.createNestedArray("analogIssues"), view.analog, view.gates, analogValid);
             JsonArray analogPresets = out.createNestedArray("analogPresets");
-            for (Board::AnalogPreset preset :
-                 {Board::AnalogPreset::DevkitBench, Board::AnalogPreset::Wt32CarrierV11, Board::AnalogPreset::S3EthCarrierV2})
+            for (Board::AnalogPreset preset : analogPresetsFor(view.chip))
                 writeAnalog(analogPresets.createNestedObject(), Board::analogPreset(preset));
             out["board"] = Board::boardName(view.board);
             // FR-034: with no board chosen, what the boot probe found (null: it couldn't run).
@@ -85,8 +95,10 @@ namespace SQM
                 out["detected"] = nullptr;
             JsonArray presets = out.createNestedArray("presets");
             for (Board::Preset preset : {Board::Preset::Devkit, Board::Preset::Wt32CarrierV1, Board::Preset::S3EthCarrierV2})
-                write(presets.createNestedObject(), Board::presetMap(preset));
-            writeBoards(out.createNestedArray("boards"));
+                if (Board::boardChip(Board::presetBoard(preset)) == view.chip)
+                    write(presets.createNestedObject(), Board::presetMap(preset));
+            writeBoards(out.createNestedArray("boards"), view.chip);
+            out["chip"] = view.chip == Board::Chip::Esp32S3 ? "esp32s3" : "esp32";
         }
 
         void writeValidation(

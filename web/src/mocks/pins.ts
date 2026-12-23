@@ -64,6 +64,28 @@ export const WT32_ANALOG: AnalogConfig = {
 };
 const ANALOG_PRESETS = [DEVKIT_ANALOG, WT32_ANALOG];
 
+// Spec 054: the ESP32-S3-ETH on the RoofRoof carrier v2.0 (lib/BoardLogic PinMap.cpp, Analog.cpp).
+export const S3_PINS: PinsConfig = {
+  preset: 's3eth-carrier-v2',
+  board: 'esp32-s3-eth',
+  rpwm: 16,
+  lpwm: 38,
+  enable: 17,
+  currentR: 15,
+  currentL: 18,
+  supply: 1,
+  hall: 2,
+  parkA: 39,
+  parkB: 40,
+  parkAPullup: 'internal',
+  parkBPullup: 'internal',
+};
+export const S3_ANALOG: AnalogConfig = {
+  ...DEVKIT_ANALOG,
+  preset: 's3eth-carrier-v2',
+  supply: { ...DEVKIT_ANALOG.supply, offsetVolts: 0.4 },
+};
+
 const ANALOG_LABELS: Record<Exclude<AnalogIssue['input'], ''>, [string, number]> = {
   supply: ['Supply sense', 15],
   hall: ['Hall sensor', 4.2],
@@ -229,6 +251,28 @@ export const pinsDocumentFor = (kind: MockBoard): PinsDocument => {
     analog,
     analogIssues: mockAnalogIssues(analog),
     analogPresets: ANALOG_PRESETS,
+  };
+};
+
+/** GET /api/pins on the ESP32-S3-ETH's firmware: only its board and presets; `unset` for a new device. */
+export const s3PinsDocument = (unset = false): PinsDocument => {
+  const pins: PinsConfig = unset ? { ...S3_PINS, preset: 'unset' } : S3_PINS;
+  return {
+    running: pins,
+    saved: pins,
+    restartNeeded: false,
+    valid: !unset,
+    reason: unset ? 'No board chosen yet: choose the board and its pins' : '',
+    issues: [],
+    psram: true,
+    board: 'esp32-s3-eth',
+    detected: unset ? 'esp32-s3-eth' : null,
+    presets: [S3_PINS],
+    boards: [{ board: 'esp32-s3-eth', ethernet: [9, 10, 11, 12, 13, 14], header: [1, 2, 15, 16, 17, 18, 38, 39, 40, 41, 42] }],
+    chip: 'esp32s3',
+    analog: S3_ANALOG,
+    analogIssues: [],
+    analogPresets: [S3_ANALOG],
   };
 };
 

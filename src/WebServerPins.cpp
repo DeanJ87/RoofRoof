@@ -51,6 +51,7 @@ namespace SQM
         view.board = PinSetup::board();
         view.analog = getConfigCallback().analog;
         view.gates = getConfigCallback().analogGates();
+        view.chip = BuildTarget::CHIP;
         DynamicJsonDocument doc(ConfigPins::PINS_DOCUMENT_BYTES);
         ConfigPins::writePinsDocument(doc.to<JsonObject>(), view);
         WebReply::sendJson(request, 200, doc);

@@ -1047,6 +1047,7 @@
                           "enum": [
                             "devkit",
                             "wt32-carrier-v1",
+                            "s3eth-carrier-v2",
                             "custom",
                             "unset"
                           ]
@@ -1055,7 +1056,8 @@
                           "type": "string",
                           "enum": [
                             "esp32-devkit",
-                            "wt32-eth01"
+                            "wt32-eth01",
+                            "esp32-s3-eth"
                           ]
                         },
                         "rpwm": {
@@ -1205,6 +1207,7 @@
                     "enum": [
                       "devkit",
                       "wt32-carrier-v1",
+                      "s3eth-carrier-v2",
                       "custom",
                       "unset"
                     ]
@@ -1213,7 +1216,8 @@
                     "type": "string",
                     "enum": [
                       "esp32-devkit",
-                      "wt32-eth01"
+                      "wt32-eth01",
+                      "esp32-s3-eth"
                     ]
                   },
                   "rpwm": {
@@ -1299,6 +1303,7 @@
                           "enum": [
                             "devkit",
                             "wt32-carrier-v1",
+                            "s3eth-carrier-v2",
                             "custom",
                             "unset"
                           ]
@@ -1307,7 +1312,8 @@
                           "type": "string",
                           "enum": [
                             "esp32-devkit",
-                            "wt32-eth01"
+                            "wt32-eth01",
+                            "esp32-s3-eth"
                           ]
                         },
                         "rpwm": {
@@ -1379,6 +1385,7 @@
                           "enum": [
                             "devkit",
                             "wt32-carrier-v1",
+                            "s3eth-carrier-v2",
                             "custom",
                             "unset"
                           ]
@@ -1387,7 +1394,8 @@
                           "type": "string",
                           "enum": [
                             "esp32-devkit",
-                            "wt32-eth01"
+                            "wt32-eth01",
+                            "esp32-s3-eth"
                           ]
                         },
                         "rpwm": {
@@ -1516,6 +1524,7 @@
                             "enum": [
                               "devkit",
                               "wt32-carrier-v1",
+                              "s3eth-carrier-v2",
                               "custom",
                               "unset"
                             ]
@@ -1524,7 +1533,8 @@
                             "type": "string",
                             "enum": [
                               "esp32-devkit",
-                              "wt32-eth01"
+                              "wt32-eth01",
+                              "esp32-s3-eth"
                             ]
                           },
                           "rpwm": {
@@ -1617,6 +1627,14 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "chip": {
+                      "type": "string",
+                      "enum": [
+                        "esp32",
+                        "esp32s3"
+                      ],
+                      "description": "The chip the firmware is built for (spec 054): only its boards and presets are listed."
                     }
                   },
                   "required": [
@@ -6775,6 +6793,7 @@
                 "enum": [
                   "devkit-bench",
                   "wt32-carrier-v1.1",
+                  "s3eth-carrier-v2",
                   "custom"
                 ]
               },
@@ -7181,7 +7200,8 @@
                 "type": "string",
                 "enum": [
                   "esp32-devkit",
-                  "wt32-eth01"
+                  "wt32-eth01",
+                  "esp32-s3-eth"
                 ]
               },
               "currentL": {
@@ -7224,6 +7244,7 @@
                 "enum": [
                   "devkit",
                   "wt32-carrier-v1",
+                  "s3eth-carrier-v2",
                   "custom",
                   "unset"
                 ]
@@ -7537,10 +7558,16 @@
             "properties": {
               "confirmOpenClose": {
                 "type": "boolean"
+              },
+              "statusLedPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
               }
             },
             "required": [
-              "confirmOpenClose"
+              "confirmOpenClose",
+              "statusLedPercent"
             ],
             "additionalProperties": false
           },
@@ -8059,6 +8086,7 @@
                 "enum": [
                   "devkit-bench",
                   "wt32-carrier-v1.1",
+                  "s3eth-carrier-v2",
                   "custom"
                 ]
               },
@@ -8364,7 +8392,8 @@
                 "type": "string",
                 "enum": [
                   "esp32-devkit",
-                  "wt32-eth01"
+                  "wt32-eth01",
+                  "esp32-s3-eth"
                 ]
               },
               "currentL": {
@@ -8407,6 +8436,7 @@
                 "enum": [
                   "devkit",
                   "wt32-carrier-v1",
+                  "s3eth-carrier-v2",
                   "custom",
                   "unset"
                 ]
@@ -8633,6 +8663,11 @@
             "properties": {
               "confirmOpenClose": {
                 "type": "boolean"
+              },
+              "statusLedPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
               }
             },
             "additionalProperties": false
@@ -10025,6 +10060,7 @@
                 "type": "string",
                 "enum": [
                   "l2",
+                  "s3e16",
                   "other"
                 ]
               },
@@ -10330,7 +10366,8 @@
                 "type": "string",
                 "enum": [
                   "esp32-devkit",
-                  "wt32-eth01"
+                  "wt32-eth01",
+                  "esp32-s3-eth"
                 ]
               },
               "preset": {
@@ -10338,6 +10375,7 @@
                 "enum": [
                   "devkit",
                   "wt32-carrier-v1",
+                  "s3eth-carrier-v2",
                   "custom",
                   "unset"
                 ]

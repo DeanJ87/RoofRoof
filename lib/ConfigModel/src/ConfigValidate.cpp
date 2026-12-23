@@ -490,7 +490,11 @@ namespace SQM
 
     bool Config::validate(std::string *error) const
     {
-        return validateLoaded(error) && validateHallMinimum(roof, error) && validatePins(false, error) && validateAnalog(error) &&
+        // The pins against their own board's chip: whether that is this device's
+        // chip is the save route's check (validatePins with the build's chip) and
+        // the boot check's (spec 054), which this pure model can't know.
+        return validateLoaded(error) && validateHallMinimum(roof, error) &&
+               validatePins(false, error, false, Board::boardChip(pins.board)) && validateAnalog(error) &&
                validateStoredSize(*this, error);
     }
 
