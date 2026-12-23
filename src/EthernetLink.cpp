@@ -96,8 +96,61 @@ namespace SQM
             std::atomic<uint32_t> rxFrames{0};
             esp_err_t (*driverTransmit)(esp_eth_mac_t *, uint8_t *, uint32_t) = nullptr;
 
+            // Received frames by destination (bench diagnostics).
+            std::atomic<uint32_t> rxBroadcast{0};
+            std::atomic<uint32_t> rxMulticast{0};
+            std::atomic<uint32_t> rxToUs{0};
+            std::atomic<uint32_t> rxOtherUnicast{0};
+            std::atomic<uint32_t> rxDhcpClient{0}; // UDP to port 68
+            uint8_t ourMac[6] = {};
+            constexpr uint32_t TX_DUMPS = 4;
+            constexpr uint32_t DUMP_BYTES = 42;
+
+            void dumpFrame(const char *what, const uint8_t *buf, uint32_t length)
+            {
+                char hex[DUMP_BYTES * 2 + 1] = "";
+                const uint32_t n = length < DUMP_BYTES ? length : DUMP_BYTES;
+                for (uint32_t i = 0; i < n; ++i)
+                    snprintf(hex + 2 * i, 3, "%02X", buf[i]);
+                Logger::info("Ethernet", "%s %u B: %s", what, static_cast<unsigned>(length), hex);
+            }
+
+            bool udpToPort68(const uint8_t *f, uint32_t length)
+            {
+                // Ethernet II, IPv4, UDP: ethertype 0x0800, protocol 17, destination port 68.
+                if (length < 42 || f[12] != 0x08 || f[13] != 0x00 || f[23] != 17)
+                    return false;
+                const uint32_t ipHeader = (f[14] & 0x0F) * 4u;
+                const uint32_t port = 14 + ipHeader + 2;
+                return length > port + 1 && f[port] == 0 && f[port + 1] == 68;
+            }
+
+            void classify(const uint8_t *f, uint32_t length)
+            {
+                if (length < 14)
+                    return;
+                bool broadcast = true;
+                for (int i = 0; i < 6; ++i)
+                    broadcast = broadcast && f[i] == 0xFF;
+                if (broadcast)
+                    rxBroadcast.fetch_add(1);
+                else if (f[0] & 1)
+                    rxMulticast.fetch_add(1);
+                else if (memcmp(f, ourMac, 6) == 0)
+                    rxToUs.fetch_add(1);
+                else
+                    rxOtherUnicast.fetch_add(1);
+                if (udpToPort68(f, length))
+                {
+                    if (rxDhcpClient.fetch_add(1) < TX_DUMPS)
+                        dumpFrame("RX to port 68", f, length);
+                }
+            }
+
             esp_err_t countedTransmit(esp_eth_mac_t *mac, uint8_t *buf, uint32_t length)
             {
+                if (Bench::BUILD && txFrames.load() + txFailed.load() < TX_DUMPS)
+                    dumpFrame("TX", buf, length);
                 const esp_err_t ret = driverTransmit(mac, buf, length);
                 (ret == ESP_OK ? txFrames : txFailed).fetch_add(1);
                 return ret;
@@ -107,6 +160,8 @@ namespace SQM
             esp_err_t countedInput(esp_eth_handle_t, uint8_t *buffer, uint32_t length, void *priv)
             {
                 rxFrames.fetch_add(1);
+                if (Bench::BUILD)
+                    classify(buffer, length);
                 return esp_netif_receive(static_cast<esp_netif_t *>(priv), buffer, length, nullptr);
             }
 
@@ -178,7 +233,10 @@ namespace SQM
             bool setMac()
             {
                 uint8_t address[6] = {};
-                return esp_read_mac(address, ESP_MAC_ETH) == ESP_OK && esp_eth_ioctl(handle, ETH_CMD_S_MAC_ADDR, address) == ESP_OK;
+                if (esp_read_mac(address, ESP_MAC_ETH) != ESP_OK || esp_eth_ioctl(handle, ETH_CMD_S_MAC_ADDR, address) != ESP_OK)
+                    return false;
+                memcpy(ourMac, address, sizeof(ourMac));
+                return true;
             }
 #else
             constexpr const char *CHIP_NAME = "LAN8720";
@@ -235,6 +293,10 @@ namespace SQM
             }
         } // namespace
 
+#if ROOFROOF_S3ETH
+        void benchMacFilterOff();
+#endif
+
         void begin(const Config &config)
         {
             // Spec 023: not in the Wi-Fi only mode.
@@ -246,6 +308,10 @@ namespace SQM
             ipv6On = config.wifi.ipv6;
             const bool ok = install(config);
             driverStarted = ok;
+#if ROOFROOF_S3ETH
+            if (ok && Bench::BUILD)
+                benchMacFilterOff();
+#endif
             if (ok)
                 Logger::info(TAG, "Started (%s, MAC %s)", CHIP_NAME, macText().c_str());
             else
@@ -356,6 +422,20 @@ namespace SQM
             }
         } // namespace
 
+        // Bench bring-up: socket 0 reopened without the W5500's MAC filter (MFEN), so a
+        // frame to another address than SHAR still reaches lwIP (which filters itself).
+        void benchMacFilterOff()
+        {
+            const uint32_t mr = w5500Address(0x0000, W5500_SOCKET0);
+            const uint32_t cr = w5500Address(0x0001, W5500_SOCKET0);
+            const bool done = W5500Spi::writeRegister(cr, 0x10) && (vTaskDelay(pdMS_TO_TICKS(10)), true) &&
+                              W5500Spi::writeRegister(mr, 0x24) && W5500Spi::writeRegister(cr, 0x01);
+            vTaskDelay(pdMS_TO_TICKS(10));
+            Logger::warn(TAG, "Bench: W5500 MAC filter off (%s), socket 0 MR %02X SR %02X", done ? "done" : "failed",
+                         static_cast<unsigned>(w5500Read(0x0000, W5500_SOCKET0, 1)),
+                         static_cast<unsigned>(w5500Read(0x0003, W5500_SOCKET0, 1)));
+        }
+
         void benchDiagnostics(uint32_t nowMs)
         {
             // Bench builds only (spec 054 bench bring-up): the W5500's state every 5 s.
@@ -367,6 +447,23 @@ namespace SQM
             if (netif != nullptr)
                 esp_netif_dhcpc_get_status(netif, &dhcp);
             const W5500Spi::Counters spi = W5500Spi::counters();
+            uint8_t shar[6] = {};
+            W5500Spi::readRegister(w5500Address(0x0009, W5500_COMMON), shar, sizeof(shar));
+            uint8_t netifMac[6] = {};
+            if (netif != nullptr)
+                esp_netif_get_mac(netif, netifMac);
+            Logger::info(
+                TAG,
+                "W5500 diag: SHAR %02X:%02X:%02X:%02X:%02X:%02X netif %02X:%02X:%02X:%02X:%02X:%02X | rx bcast %u mcast %u to us %u "
+                "other %u port68 %u | bounced %u",
+                shar[0], shar[1], shar[2], shar[3], shar[4], shar[5],
+                netifMac[0], netifMac[1], netifMac[2], netifMac[3], netifMac[4], netifMac[5],
+                static_cast<unsigned>(rxBroadcast.load()),
+                static_cast<unsigned>(rxMulticast.load()),
+                static_cast<unsigned>(rxToUs.load()),
+                static_cast<unsigned>(rxOtherUnicast.load()),
+                static_cast<unsigned>(rxDhcpClient.load()),
+                static_cast<unsigned>(spi.bounced));
             Logger::info(
                 TAG,
                 "W5500 diag: link %d addr %d dhcpc %d | tx %u (failed %u) rx %u | spi r %u w %u err %u | VERSIONR %02X PHYCFGR %02X "

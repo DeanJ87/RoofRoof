@@ -440,7 +440,19 @@ namespace SQM
         facts.requireWt32 = requireWt32 && pins.preset != Board::Preset::Unset;
         const Board::PinReport report = Board::check(pins, facts);
         const Board::Issue *first = report.firstError();
-        return first == nullptr || setError(error, first->text);
+        if (first != nullptr)
+            return setError(error, first->text);
+        // Spec 054: ADC2 reads nothing while the Wi-Fi radio is on, so current
+        // sense on an ADC2 pin needs the network mode that keeps it off.
+        const bool senseOnAdc2 = Board::Facts::has(facts.adc2, pins.currentR) || Board::Facts::has(facts.adc2, pins.currentL);
+        if (pins.preset != Board::Preset::Unset && roof.currentSenseEnabled && senseOnAdc2 && network.mode != NetworkConfig::Mode::Ethernet)
+            return setError(error, adc2SenseText());
+        return true;
+    }
+
+    const char *adc2SenseText()
+    {
+        return "Current sense on this board's ADC2 pins needs the Ethernet only network mode: ADC2 can't be read while Wi-Fi is on";
     }
 
     Board::AnalogGates RoofConfig::analogGates() const
@@ -498,6 +510,12 @@ namespace SQM
             validateDaylight,
             validateAutoClose,
             validateTestBox,
+            [](const Config &c, std::string *e)
+            {
+                // Spec 054: the status LED's brightness cap.
+                return c.ui.statusLedPercent <= UiConfig::MAX_STATUS_LED_PERCENT ||
+                       setError(e, "Status LED brightness must be between 0 and 15 %");
+            },
         };
         for (Check check : CHECKS)
             if (!check(*this, error))

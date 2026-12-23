@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cstring>
 #include <freertos/FreeRTOS.h>
+#include <esp_heap_caps.h>
+#include <esp_memory_utils.h>
 #include <freertos/semphr.h>
 
 namespace SQM
@@ -27,6 +29,11 @@ namespace SQM
             std::atomic<uint32_t> reads{0};
             std::atomic<uint32_t> writes{0};
             std::atomic<uint32_t> errors{0};
+            std::atomic<uint32_t> bounced{0};
+            // Frames from lwIP may sit in PSRAM (CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP):
+            // they're copied here, in internal DMA-capable memory, before the SPI sends them.
+            constexpr uint32_t BOUNCE_BYTES = 1600;
+            uint8_t *bounce = nullptr;
 
             void *init(const void *config)
             {
@@ -37,7 +44,9 @@ namespace SQM
                 if (spi_bus_add_device(c->host, &device, &c->handle) != ESP_OK)
                     return nullptr;
                 c->lock = xSemaphoreCreateMutex();
-                return c->lock != nullptr ? c : nullptr;
+                if (bounce == nullptr)
+                    bounce = static_cast<uint8_t *>(heap_caps_malloc(BOUNCE_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+                return c->lock != nullptr && bounce != nullptr ? c : nullptr;
             }
 
             esp_err_t deinit(void *ctx)
@@ -50,12 +59,19 @@ namespace SQM
                 return ESP_OK;
             }
 
-            esp_err_t transfer(Context *c, spi_transaction_t &trans)
+            esp_err_t transfer(Context *c, spi_transaction_t &trans, bool bounceTx = false)
             {
                 if (c == nullptr || c->lock == nullptr || xSemaphoreTake(c->lock, pdMS_TO_TICKS(LOCK_TIMEOUT_MS)) != pdTRUE)
                 {
                     errors.fetch_add(1);
                     return ESP_ERR_TIMEOUT;
+                }
+                if (bounceTx)
+                {
+                    // Under the lock: the one bounce buffer is this transfer's.
+                    memcpy(bounce, trans.tx_buffer, trans.length / 8);
+                    trans.tx_buffer = bounce;
+                    bounced.fetch_add(1);
                 }
                 const esp_err_t ret = spi_device_polling_transmit(c->handle, &trans);
                 xSemaphoreGive(c->lock);
@@ -72,7 +88,13 @@ namespace SQM
                 trans.length = 8 * len;
                 trans.tx_buffer = data;
                 writes.fetch_add(1);
-                return transfer(static_cast<Context *>(ctx), trans);
+                const bool external = len > 4 && !esp_ptr_internal(data);
+                if (external && len > BOUNCE_BYTES)
+                {
+                    errors.fetch_add(1);
+                    return ESP_ERR_INVALID_SIZE;
+                }
+                return transfer(static_cast<Context *>(ctx), trans, external);
             }
 
             esp_err_t read(void *ctx, uint32_t cmd, uint32_t addr, void *data, uint32_t len)
@@ -111,6 +133,7 @@ namespace SQM
             c.reads = reads.load();
             c.writes = writes.load();
             c.errors = errors.load();
+            c.bounced = bounced.load();
             return c;
         }
 
@@ -118,9 +141,26 @@ namespace SQM
         {
             if (context.handle == nullptr)
                 return false;
-            const uint32_t cmd = address >> ADDR_OFFSET;
-            const uint32_t addr = (address & 0xFFFF) | (0u << RWB_OFFSET); // read, variable length
-            return read(&context, cmd, addr, data, len) == ESP_OK;
+            uint8_t chunk[4];
+            for (uint32_t done = 0; done < len; done += sizeof(chunk))
+            {
+                // Four bytes at a time (into the transaction itself), so `data` may be anywhere.
+                const uint32_t part = len - done < sizeof(chunk) ? len - done : sizeof(chunk);
+                const uint32_t at = address + (done << ADDR_OFFSET);
+                if (read(&context, at >> ADDR_OFFSET, (at & 0xFFFF) | (0u << RWB_OFFSET), chunk, part) != ESP_OK)
+                    return false;
+                memcpy(data + done, chunk, part);
+            }
+            return true;
+        }
+
+        bool writeRegister(uint32_t address, uint8_t value)
+        {
+            if (context.handle == nullptr)
+                return false;
+            static uint8_t one; // internal memory, set under no lock: bench diagnostics only
+            one = value;
+            return write(&context, address >> ADDR_OFFSET, (address & 0xFFFF) | (1u << RWB_OFFSET), &one, 1) == ESP_OK;
         }
     } // namespace W5500Spi
 } // namespace SQM

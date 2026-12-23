@@ -24,12 +24,15 @@ namespace SQM
             uint32_t reads = 0;
             uint32_t writes = 0;
             uint32_t errors = 0;
+            uint32_t bounced = 0; // writes copied out of PSRAM first
         };
         Counters counters();
 
         // One W5500 register block read (address as the driver's W5500_MAKE_MAP:
         // offset << 16 | block << 3). False before the driver installed the device.
         bool readRegister(uint32_t address, uint8_t *data, uint32_t len);
+        // One register byte (bench diagnostics).
+        bool writeRegister(uint32_t address, uint8_t value);
     } // namespace W5500Spi
 } // namespace SQM
 #endif
