@@ -1,4 +1,5 @@
 #include "HeapTrace.h"
+#include "BuildTarget.h"
 #include "Logger.h"
 #include <Arduino.h>
 #include <esp_heap_caps.h>
@@ -16,7 +17,7 @@ namespace SQM
         void mark(const char *stage)
         {
             const uint32_t freeBytes = ESP.getFreeHeap();
-            const uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+            const uint32_t largest = heap_caps_get_largest_free_block(SQM::HEAP_CAPS);
             Logger::info(
                 "Heap",
                 "%-24s free %6u  largest block %6u  stack left %5u",

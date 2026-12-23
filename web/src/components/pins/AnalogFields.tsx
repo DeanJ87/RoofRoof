@@ -21,16 +21,25 @@ const ISSUE_PREFIX = 'analog-issue';
 const PRESET_KEY: Record<AnalogPreset, [MessageKey, MessageKey]> = {
   'devkit-bench': ['pins.analog.preset.devkit', 'pins.analog.presetDetail.devkit'],
   'wt32-carrier-v1.1': ['pins.analog.preset.wt32', 'pins.analog.presetDetail.wt32'],
+  's3eth-carrier-v2': ['pins.analog.preset.s3eth', 'pins.analog.presetDetail.s3eth'],
   custom: ['pins.analog.preset.custom', 'pins.analog.presetDetail.custom'],
 };
-const PRESET_ICON: Record<AnalogPreset, string> = { 'devkit-bench': 'cpu', 'wt32-carrier-v1.1': 'link', custom: 'switch' };
-const presetChoices = (): Choice[] =>
-  (Object.keys(PRESET_KEY) as AnalogPreset[]).map((preset) => ({
-    value: preset,
-    icon: PRESET_ICON[preset],
-    title: t(PRESET_KEY[preset][0]),
-    detail: t(PRESET_KEY[preset][1]),
-  }));
+const PRESET_ICON: Record<AnalogPreset, string> = {
+  'devkit-bench': 'cpu',
+  'wt32-carrier-v1.1': 'link',
+  's3eth-carrier-v2': 'link',
+  custom: 'switch',
+};
+// The device's named presets for its chip (spec 054), then Custom; older documents list the classic two.
+const presetChoices = (doc: PinsDocument | null): Choice[] =>
+  [...(doc?.analogPresets?.map((a) => a.preset) ?? (['devkit-bench', 'wt32-carrier-v1.1'] as AnalogPreset[])), 'custom' as const].map(
+    (preset) => ({
+      value: preset,
+      icon: PRESET_ICON[preset],
+      title: t(PRESET_KEY[preset][0]),
+      detail: t(PRESET_KEY[preset][1]),
+    }),
+  );
 
 const inputLabel = (input: AnalogInput) => t(`pins.fn.${input}`);
 const volts = (value: number | null) => (value === null ? '--' : t('pins.analog.volts', { value: formatNumber(value, 2) }));
@@ -242,7 +251,7 @@ export const AdvancedSection: FunctionalComponent<{
             labelledBy={PRESET_LABEL_ID}
             value={analog.preset}
             onChange={(value) => onAnalog(withAnalogPreset(doc, analog, value as AnalogPreset))}
-            options={presetChoices()}
+            options={presetChoices(doc)}
           />
           {analog.preset !== 'custom' && <Note>{t('pins.analog.namedNote')}</Note>}
           {ANALOG_INPUTS.map((input) => (

@@ -1,5 +1,6 @@
 #include "ConfigPins.h"
 #include "Logger.h"
+#include "BuildTarget.h"
 #include "PinSetup.h"
 #include "RoofControl.h"
 #include "WebServer.h"
@@ -50,6 +51,7 @@ namespace SQM
         view.board = PinSetup::board();
         view.analog = getConfigCallback().analog;
         view.gates = getConfigCallback().analogGates();
+        view.chip = BuildTarget::CHIP;
         DynamicJsonDocument doc(ConfigPins::PINS_DOCUMENT_BYTES);
         ConfigPins::writePinsDocument(doc.to<JsonObject>(), view);
         WebReply::sendJson(request, 200, doc);
@@ -69,7 +71,7 @@ namespace SQM
             request->send(400, "application/json", createErrorJson(error.c_str()).c_str());
             return;
         }
-        Board::Facts facts = Board::facts(map.board, PinSetup::psram());
+        Board::Facts facts = Board::facts(map.board, PinSetup::psram(), BuildTarget::CHIP);
         facts.requireWt32 = map.preset != Board::Preset::Unset && PinSetup::wt32Evidence();
         const Board::PinReport report = Board::check(map, facts);
         // Spec 023 Advanced: dividers and trims sent under "analog" are checked too.

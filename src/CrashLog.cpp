@@ -19,6 +19,7 @@
 #include <memory>
 #include <new>
 
+#include "BuildTarget.h"
 #include "DeviceCore.h"
 #include "FlashGuard.h"
 #include "Logger.h"
@@ -264,7 +265,7 @@ namespace SQM
             snap.epoch = static_cast<int64_t>(epoch) >= Core::CLOCK_VALID_EPOCH ? static_cast<uint32_t>(epoch) : 0;
             snap.freeHeap = ESP.getFreeHeap();
             snap.minFreeHeap = ESP.getMinFreeHeap();
-            snap.largestBlock = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            snap.largestBlock = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
             snap.stackLoop = static_cast<uint16_t>(uxTaskGetStackHighWaterMark(nullptr));
             snap.stackRoof = roofStackFree < Crash::STACK_UNKNOWN ? static_cast<uint16_t>(roofStackFree) : Crash::STACK_UNKNOWN;
             snap.stackNetwork = stackLeft(network);

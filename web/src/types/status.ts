@@ -10,7 +10,7 @@ export interface SystemStatus {
     buildDate: string;
     buildTime: string;
     // 'other' when the partition table isn't RoofRoof's.
-    layout?: 'l2' | 'other';
+    layout?: 'l2' | 's3e16' | 'other'; // s3e16: the ESP32-S3-ETH's 16 MB layout (spec 054)
   };
   uptime: number;
   configRevision?: number; // goes up whenever the device saves its settings

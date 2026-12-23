@@ -199,7 +199,9 @@ namespace SQM
             out["ninaLostMinutes"] = a.ninaLostMinutes;
             out["personStopLapse"] = personStopLapseName(a.personStopLapse); // spec 044
             out["stopHoldMinutes"] = a.stopHoldMinutes;
-            doc.createNestedObject("ui")["confirmOpenClose"] = c.ui.confirmOpenClose;
+            JsonObject ui = doc.createNestedObject("ui");
+            ui["confirmOpenClose"] = c.ui.confirmOpenClose;
+            ui["statusLedPercent"] = c.ui.statusLedPercent; // spec 054
         }
 
         void appendRoof(JsonDocument &doc, const RoofConfig &r)

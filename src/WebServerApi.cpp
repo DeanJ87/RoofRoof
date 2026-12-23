@@ -3,6 +3,7 @@
 #include "Logger.h"
 #include "NetAddress.h"
 #include "NetState.h"
+#include "BuildTarget.h"
 #include "PinSetup.h"
 #include "PlatformGuard.h"
 #include "SaveTask.h"
@@ -12,7 +13,6 @@
 #include <AsyncJson.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
-#include <esp_heap_caps.h>
 #include <algorithm>
 #include <cstring>
 #include <memory>
@@ -55,12 +55,12 @@ namespace SQM
 
         bool saveBlockFits(size_t bodyBytes)
         {
-            return heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) >= saveBlockBytes(bodyBytes);
+            return heap_caps_get_largest_free_block(SQM::HEAP_CAPS) >= saveBlockBytes(bodyBytes);
         }
 
         bool saveStartFits(size_t bodyBytes)
         {
-            return heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) >= saveStartBytes(bodyBytes) &&
+            return heap_caps_get_largest_free_block(SQM::HEAP_CAPS) >= saveStartBytes(bodyBytes) &&
                    ESP.getFreeHeap() >= SAVE_MIN_FREE_BYTES;
         }
 
@@ -217,7 +217,7 @@ namespace SQM
                 held = pinChangeHeld(live, next);
                 // A board that has shown its LAN8720 keeps a WT32-ETH01 map (only when the pins change).
                 const bool requireWt32 = next.pins != live.pins && PinSetup::wt32Evidence();
-                if (!held.empty() || !next.validatePins(PinSetup::psram(), &reason, requireWt32))
+                if (!held.empty() || !next.validatePins(PinSetup::psram(), &reason, requireWt32, BuildTarget::CHIP))
                     return false;
                 return stampTestBox(live, next, body, reason);
             });

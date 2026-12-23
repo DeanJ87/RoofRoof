@@ -233,7 +233,17 @@ export const autoCloseConfigSchema = z.object({
   stopHoldMinutes: minutesOrSeconds(2, 60, t('validation.configSchema.stopHoldMustBeBetween')),
 });
 
-export const uiConfigSchema = z.object({ confirmOpenClose: z.boolean() });
+// Spec 054: the ESP32-S3-ETH's status LED brightness, 0 (off) to 15 % (the device's MAX_STATUS_LED_PERCENT).
+export const MAX_STATUS_LED_PERCENT = 15;
+export const uiConfigSchema = z.object({
+  confirmOpenClose: z.boolean(),
+  statusLedPercent: z
+    .number()
+    .int()
+    .min(0, t('validation.configSchema.statusLedRange'))
+    .max(MAX_STATUS_LED_PERCENT, t('validation.configSchema.statusLedRange'))
+    .optional(),
+});
 
 // Spec 017: advanced diagnostics.
 export const diagConfigSchema = z.object({ enabled: z.boolean(), keepSummaries: z.boolean(), mqtt: z.boolean() });
@@ -289,8 +299,8 @@ const gpio = z
   .min(0, t('validation.configSchema.gpioMustBeBetween'))
   .max(255, t('validation.configSchema.gpioMustBeBetween'));
 export const pinsConfigSchema = z.object({
-  preset: z.enum(['devkit', 'wt32-carrier-v1', 'custom', 'unset']),
-  board: z.enum(['esp32-devkit', 'wt32-eth01']),
+  preset: z.enum(['devkit', 'wt32-carrier-v1', 's3eth-carrier-v2', 'custom', 'unset']),
+  board: z.enum(['esp32-devkit', 'wt32-eth01', 'esp32-s3-eth']),
   rpwm: gpio,
   lpwm: gpio,
   enable: gpio,
@@ -320,7 +330,7 @@ const currentTrim = z.object({
   offsetAmps: offset(0.5, t('validation.configSchema.currentOffsetWithin')),
 });
 export const analogConfigSchema = z.object({
-  preset: z.enum(['devkit-bench', 'wt32-carrier-v1.1', 'custom']),
+  preset: z.enum(['devkit-bench', 'wt32-carrier-v1.1', 's3eth-carrier-v2', 'custom']),
   supply: z.object({ ...divider, gain, offsetVolts: offset(1, t('validation.configSchema.supplyOffsetWithin')) }),
   hall: z.object(divider),
   currentR: currentTrim,

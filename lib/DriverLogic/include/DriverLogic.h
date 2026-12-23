@@ -34,5 +34,21 @@ namespace SQM
         // itself, except in a bench build, where every level is low whatever
         // was asked (EN off, both PWM 0). Every pin write goes through this.
         Outputs physicalOutputs(const Outputs &logical, bool benchBuild);
+
+        // Spec 054: the supply sense reads at least the roof's minimum (a NaN,
+        // unreadable, never does). With the 12 V off and the board on USB, the
+        // buffer and the driver's logic are unpowered: a high output would only
+        // push current into their input clamps.
+        bool supplyAllowsDrive(float supplyVolts, float minSupplyVolts);
+
+        // What may reach the pins for `wanted` given what is on now
+        // (`current`): switching anything on from all off needs `supplyOk`,
+        // else everything stays off. Once on, a sag is left to the roof's
+        // confirmed low-supply fault (a motor's start dips the supply briefly).
+        Outputs supplyGated(const Outputs &wanted, const Outputs &current, bool supplyOk);
+        constexpr bool anyOn(const Outputs &o)
+        {
+            return o.enable || o.rpwm > 0 || o.lpwm > 0;
+        }
     } // namespace Driver
 } // namespace SQM

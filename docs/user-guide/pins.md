@@ -27,15 +27,17 @@ The Pins page (**Board and pins**) is at `/pins`, reached from **Settings → Ro
 
 ### The presets
 
-| Function | ESP32 DevKit | WT32-ETH01 + RoofRoof carrier v1 |
-|---|---|---|
-| RPWM / LPWM | GPIO25 / GPIO26 | IO14 / IO15 |
-| EN (R_EN and L_EN joined, 10 kΩ pull-down) | GPIO27 | IO4 (pull-down on the carrier) |
-| R_IS / L_IS current sense | GPIO34 / GPIO35 | IO35 / IO32 |
-| 12 V supply sense | GPIO36 | IO36 |
-| Hall sensor | GPIO39 | IO39 |
-| Park switch A / B | GPIO32 / GPIO33 | IO33 / IO5 |
-| Network | WiFi | Ethernet (LAN8720), WiFi optional |
+| Function | ESP32 DevKit | WT32-ETH01 + RoofRoof carrier v1 | ESP32-S3-ETH + carrier v2 |
+|---|---|---|---|
+| RPWM / LPWM | GPIO25 / GPIO26 | IO14 / IO15 | GPIO16 / GPIO38 |
+| EN (R_EN and L_EN joined, 10 kΩ pull-down) | GPIO27 | IO4 (pull-down on the carrier) | GPIO17 (pull-downs on the carrier) |
+| R_IS / L_IS current sense | GPIO34 / GPIO35 | IO35 / IO32 | GPIO15 / GPIO18 (ADC2) |
+| 12 V supply sense | GPIO36 | IO36 | GPIO1 |
+| Hall sensor | GPIO39 | IO39 | GPIO2 |
+| Park switch A / B | GPIO32 / GPIO33 | IO33 / IO5 | GPIO39 / GPIO40 |
+| Network | WiFi | Ethernet (LAN8720), WiFi optional | Ethernet (W5500), WiFi optional |
+
+The Pins page offers only the presets for the chip the firmware is built for: the first two on the classic ESP32 build, the third on the ESP32-S3-ETH's build ([Flashing](../getting-started/flashing.md#esp32-s3-eth-on-the-carrier-v20)). A board for the other chip is refused.
 
 A named preset fixes the board and every pin. **Custom** keeps the board you chose and lets you set each pin; it is checked by the same rules, so a Custom map on the WT32-ETH01 still can't use its Ethernet pins. Every function always has a pin, fitted or not: an unused input pin can't drive anything.
 
@@ -61,9 +63,12 @@ Each analog input reaches its pin through a resistor divider, and the device tur
 |---|---|---|---|---|
 | **DevKit bench wiring** (the default, on every device, new or upgraded) | 100 kΩ / 22 kΩ | 10 kΩ / 20 kΩ | 10 kΩ / 20 kΩ | none: gain 1, offset 0 |
 | **WT32 carrier v1.1** | 100 kΩ / 22 kΩ | 10 kΩ / 20 kΩ | 10 kΩ / 20 kΩ | supply offset **+0.3 V** |
+| **S3 carrier v2** (ESP32-S3-ETH build only) | 100 kΩ / 22 kΩ | 10 kΩ / 20 kΩ | 10 kΩ / 20 kΩ | supply offset **+0.4 V** |
 | **Custom** | any | any | any | any |
 
 The divider values are the **top** resistor (from the input to the pin) and the **bottom** one (from the pin to GND). A named preset fixes every value, and the page shows them read-only; choose **Custom** to change one. On the WT32 carrier v1.1 the supply sense sits after the carrier's reverse-polarity diode, so the divider sees the supply less about 0.3 V: the preset adds it back.
+
+On the carrier v2.0 the supply passes a 1N5822 first, which drops 0.35 to 0.45 V: **S3 carrier v2** adds 0.4 V back. Check it against a meter and [calibrate the supply](#calibrate-the-supply-to-a-measured-voltage) if it is off.
 
 Choosing a board preset never changes the analog preset: choose it yourself. The board preset **WT32-ETH01 + RoofRoof carrier v1** fits both carrier revisions, but only the v1.1 has the supply diode, so **WT32 carrier v1.1** is for a v1.1 carrier only; a carrier v1 uses **DevKit bench wiring** (the same dividers, no offset). And the two apply at different times: a board change at the next restart, an analog change at once.
 
@@ -170,6 +175,20 @@ The same rules run on the Pins page as you type (the page asks the device), on t
 | A named preset with different pins | *"… this preset's pins are fixed; choose Custom to change one"* |
 | Any board but the WT32-ETH01 on a device whose Ethernet chip has answered (Ethernet started, or the boot probe found it) | *"This board is a WT32-ETH01 (its Ethernet answered): choose a WT32-ETH01 board"* |
 
+On the **ESP32-S3-ETH** the rules are the S3's own:
+
+| Rule | Text |
+|---|---|
+| The S3 has no such GPIO (it has 0 to 21 and 26 to 48) | *"RPWM on GPIO22: the ESP32 has no GPIO22"* |
+| Flash (GPIO26 to 32) or the octal PSRAM (GPIO33 to 37) | *"… GPIO33 is used by the ESP32-S3R8's octal PSRAM"* |
+| The USB port (GPIO19, 20) or the serial port (GPIO43, 44) | *"… GPIO19 is the ESP32-S3's USB port, used for flashing and the log"* |
+| The W5500 (GPIO9 to 14) | *"… GPIO12 is used by the ESP32-S3-ETH's Ethernet (W5500)"* |
+| Wired on the module: the TF slot (GPIO4 to 7), camera power (GPIO8), its RGB LED (GPIO21) | *"… GPIO8 is wired on the ESP32-S3-ETH module (its TF slot, camera power or RGB LED)"* |
+| A strapping pin (GPIO0, 3, 45, 46), for any function | *"… GPIO3 is a strapping pin of the ESP32-S3 (0, 3, 45, 46)"* |
+| The supply or the Hall sensor off ADC1 (GPIO1 to 10); current sense off ADC1 and ADC2 (GPIO1 to 20) | *"… an analog input must be on ADC1 (GPIO1-10); only current sense may use ADC2 (GPIO11-20)"* |
+
+The S3 has no input-only pins, and its firmware never runs the WT32-ETH01 probe.
+
 EN is kept off the strapping pins (stricter than a warning) because a pulse there at boot could enable the driver while its PWM inputs glitch. R_EN and L_EN are one EN line: the setting has one EN pin.
 
 ### Warnings (saved, with the reason)
@@ -183,6 +202,11 @@ Any function other than EN on a strapping pin is allowed, with a warning that sa
 | GPIO5 | Sets the SDIO timing (unused here) and pulses while the chip starts: fine for a switch input, or a PWM input while EN is held low |
 | GPIO12 | Sets the flash voltage: held high at reset, a 3.3 V flash module won't start |
 | GPIO15 | Low at reset only silences the boot log; it pulses while the chip starts: fine for a switch input, or a PWM input while EN is held low by its pull-down |
+
+**Current sense on ADC2** (the ESP32-S3-ETH only) is allowed with a warning: *"ADC2 reads nothing while the WiFi radio is on; with current sense on, use the Ethernet only network mode"*. The S3-ETH brings out only three ADC1 pins, so the carrier v2 puts R_IS and L_IS on ADC2 (GPIO15 and GPIO18), and its preset shows this warning twice. ADC2 can't be read while the WiFi radio runs, so:
+
+- with current sense **on**, the settings are only saved in the **Ethernet only** network mode ([Network](network.md)): *"Current sense on this board's ADC2 pins needs the Ethernet only network mode: ADC2 can't be read while WiFi is on"*;
+- if the radio is on anyway (Ethernet didn't start, so the device fell back to WiFi), the current reads as unreadable, and with current sense on every move is refused until Ethernet works or current sense is turned off.
 
 The WT32 carrier's preset has two of these warnings, both expected: LPWM on IO15 and park switch B on IO5 ([The WT32 carrier's notes](../hardware/wiring.md#the-wt32-carriers-notes)).
 

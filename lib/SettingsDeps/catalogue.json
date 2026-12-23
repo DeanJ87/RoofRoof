@@ -127,6 +127,7 @@
     "autoClose.personStopLapse",
     "autoClose.stopHoldMinutes",
     "ui.confirmOpenClose",
+    "ui.statusLedPercent",
     "diag.enabled",
     "sqmeterSync.time.syncedAt",
     "sqmeterSync.mqtt.syncedAt",

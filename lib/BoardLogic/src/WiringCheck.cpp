@@ -141,7 +141,10 @@ namespace SQM
             {
                 const auto speed = static_cast<unsigned>(e.speedMbps);
                 if (!e.started || !e.phyFound)
-                    return make(CheckId::Ethernet, Level::Fail, "Ethernet didn't start: the LAN8720 didn't answer");
+                    return make(
+                        CheckId::Ethernet,
+                        Level::Fail,
+                        e.w5500 ? "Ethernet didn't start: the W5500 didn't answer" : "Ethernet didn't start: the LAN8720 didn't answer");
                 if (!e.link)
                     return make(CheckId::Ethernet, Level::Warn, "The LAN8720 answered but there is no link, so check the cable");
                 if (!e.hasAddress)

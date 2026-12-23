@@ -1,4 +1,5 @@
 #include "MQTTClient.h"
+#include "BuildTarget.h"
 #include "BufferedWriter.h"
 #include "ConnectionBudget.h"
 #include "NetworkReturn.h"
@@ -296,7 +297,7 @@ namespace SQM
         }
         if (!retry.due(millis(), NetState::online(), NetState::sinceReturn()))
             return;
-        const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
         if (!ConnectionBudget::backgroundFits(largest, NetState::phase() != ConnectionBudget::ReturnPhase::Settled))
             return;
 

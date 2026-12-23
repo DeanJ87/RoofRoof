@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+#include "BuildTarget.h"
 #include "ConnectionBudget.h"
 #include "FramePool.h"
 #include "HeapReserve.h"
@@ -34,7 +35,7 @@ namespace SQM
 
             uint32_t largestBlock()
             {
-                return static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+                return static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
             }
 
             // Spec 038: while the emergency reserve is spent the heap counts as
@@ -227,7 +228,7 @@ namespace SQM
             server.addMiddleware(
                 [](AsyncWebServerRequest *request, ArMiddlewareNext next)
                 {
-                    const uint32_t freeHeap = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+                    const uint32_t freeHeap = static_cast<uint32_t>(heap_caps_get_free_size(SQM::HEAP_CAPS));
                     // Spec 048: one built reply at a time in a network return's window.
                     const uint32_t limit = ConnectionBudget::repliesAllowed(
                         NetState::phase() == ConnectionBudget::ReturnPhase::Window, HeapSafe::MAX_REPLIES_IN_FLIGHT);

@@ -36,6 +36,8 @@ namespace SQM
             // follows in a bench build; the pins never see them there).
             std::atomic<uint8_t> dutyR{0};
             std::atomic<uint8_t> dutyL{0};
+            // Spec 054: the supply allows switching on (the control task, every step).
+            std::atomic<bool> supplyOk{false};
 
             // Spec 023: the pins in effect, set once in setup() before any
             // other task runs. Without them nothing is written anywhere.
@@ -140,8 +142,22 @@ namespace SQM
             return pwmReady;
         }
 
+        void supplyReading(bool allowsDrive)
+        {
+            supplyOk.store(allowsDrive);
+        }
+
         ApplyResult apply(const Driver::Outputs &outputs)
         {
+            // Spec 054: nothing goes high from all off unless the supply allows it.
+            const Driver::Outputs gated = Driver::supplyGated(outputs, logicalOutputs(), supplyOk.load());
+            if (Driver::anyOn(outputs) && !Driver::anyOn(gated))
+            {
+                setEnable(false);
+                setPwm(true, 0);
+                setPwm(false, 0);
+                return ApplyResult::HeldSupply;
+            }
             // Without PWM nothing can be driven: hold EN low.
             if (!outputs.enable || !pwmReady)
             {

@@ -17,6 +17,16 @@ See [First Boot](../getting-started/first-setup.md).
 
 ---
 
+## Link up but no address
+
+The Ethernet cable has a link (the RJ45's lights are on, and the status shows `"link": true`) but the device never gets an address:
+
+1. **Check the switch port isn't a tagged-only (trunk) port.** A port that carries only tagged VLAN traffic delivers frames the device can't use, so its DHCP request is never answered. Give the device an untagged (access) port on the network you want it on. On a managed switch or UniFi this is the port's profile or native VLAN.
+2. Check that a DHCP server answers on that network: plug a laptop into the same port and cable.
+3. On the ESP32-S3-ETH, the log says *"Link up, no address yet: N frames sent (F failed), R received; SPI errors E"* once a minute. Frames sent with none failed mean the device transmits. A low received count, or only tagged traffic, points at the switch port. SPI errors point at the module seated in its sockets.
+
+---
+
 ## Web UI Not Loading
 
 **`ERR_CONNECTION_REFUSED` or blank page:**
