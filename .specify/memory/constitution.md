@@ -1,6 +1,24 @@
 <!--
 Sync Impact Report
-- Version: 12.3.0 -> 12.4.0 (MINOR: Principle VI gains a rule for the alert task's TLS sessions.
+- Version: 12.4.0 -> 12.5.0 (MINOR: Platform Constraints add a second board family, the Waveshare
+  ESP32-S3-ETH on the RoofRoof carrier v2.0, with its own build and partition layout; Principle I
+  gains a supply rule for switching the motor outputs on. Principles I-III are not relaxed.)
+- Modified: Platform Constraints. Two builds instead of one image: the classic ESP32 build (DevKit,
+  WT32-ETH01; layout `l2`) and the ESP32-S3-ETH build (16 MB flash, 8 MB PSRAM, W5500 Ethernet;
+  layout `s3e16`). Each has one partition layout with two OTA slots, and each refuses the other's
+  image. The hardware table gains the S3 carrier's column. Analog: the supply and the Hall sensor
+  stay on ADC1; current sense may use ADC2 (the S3-ETH brings out only three ADC1 pins), saved only
+  in the Ethernet only network mode, and read as unreadable whenever the WiFi radio is on.
+- Modified: I. Motion Safety. New: the motor outputs are never switched on from off while the supply
+  sense reads below `roof.minSupplyVolts` or can't be read. A sag during a move is still the
+  confirmed supply-low fault.
+- Why: spec 054. The S3-ETH's free header pins leave current sense only on ADC2. On the v2.0
+  carrier the IBT-2's inputs go through a 74HCT125 on the 5 V rail, which is unpowered when the
+  module runs from USB with the 12 V off, so a motor GPIO driven high would feed U2's input clamp.
+- Templates: no change. Docs: docs/hardware/wiring.md, docs/getting-started/flashing.md,
+  docs/user-guide/pins.md, docs/user-guide/configuration.md, docs/reference/troubleshooting.md,
+  specs/054-esp32-s3-eth/.
+- Earlier: 12.3.0 -> 12.4.0 (MINOR: Principle VI gains a rule for the alert task's TLS sessions.
   Nothing is relaxed: alerts wait for a still roof and for memory, they are never dropped for it.)
 - Modified: VI. Embedded Resource Budgets. New: **alerts never touch roof control**. The roof's
   control task only sets flags for the alerts; the main loop only hands an alert to the alert task
@@ -552,6 +570,9 @@ nothing has gone wrong.
 - A pin set that breaks the rules, settings that can't be read, or a new device with no board chosen
   MUST drive nothing: every candidate motor pin stays an input, and motion is locked out until a
   valid set is saved and the device restarts.
+- The motor outputs MUST NOT be switched on from off while the supply sense reads below
+  `roof.minSupplyVolts` or can't be read (12.5.0): the board may be on USB power with the 12 V off.
+  A sag during a move is the confirmed supply-low fault, as before.
 - RPWM and LPWM MUST NEVER be driven at the same time. A change of direction
   goes through stop (both low) and a dead time first. One function in one module sets the outputs,
   and a native test proves it can never produce both at once.
@@ -949,10 +970,12 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
 ## Platform Constraints
 
 - **Firmware:** C++17 on Arduino-ESP32 3.3.12 / ESP-IDF 5.5.5 (the pinned pioarduino platform;
-  PlatformIO Core 6.2 or newer), ESP32 DevKit (WROOM, 4 MB) or WT32-ETH01 (wired Ethernet), one
-  image for both.
+  PlatformIO Core 6.2 or newer). Two builds (12.5.0): the classic ESP32 build, one image for the
+  ESP32 DevKit (WROOM, 4 MB) and the WT32-ETH01 (wired Ethernet); and the ESP32-S3-ETH build
+  (Waveshare ESP32-S3-ETH: 16 MB flash, 8 MB PSRAM, W5500 Ethernet).
   - ESP-IDF options live in `custom_sdkconfig`, and the build fails if one doesn't apply.
-  - One build, one partition layout with two OTA slots.
+  - Each build has one partition layout with two OTA slots (`l2`, `s3e16`), named in the image's
+    marker; an update MUST refuse an image for the other layout.
   - ESPAsyncWebServer (handlers match by prefix, so register specific routes before general
     ones) and ArduinoJson 6.
   - Code style: enums and structs over strings, RAII, const-correctness, `std::string` in logic
@@ -961,18 +984,20 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
   LittleFS. Firmware and web UI ship as a matched pair.
 - **Hardware (board presets; spec 023):**
 
-  | Function | ESP32 DevKit | WT32-ETH01 + RoofRoof carrier v1 |
-  |---|---|---|
-  | RPWM / LPWM | GPIO25 / GPIO26 | IO14 / IO15 |
-  | R_EN and L_EN, joined, with a pull-down | GPIO27 | IO4 |
-  | R_IS / L_IS current sense (optional, 10k/20k dividers) | GPIO34 / GPIO35 | IO35 / IO32 |
-  | 12 V supply sense (100k/22k divider) | GPIO36 | IO36 |
-  | SS49E Hall output | GPIO39 | IO39 |
-  | park switches A / B (optional, internal pull-ups) | GPIO32 / GPIO33 | IO33 / IO5 |
-  | Ethernet (LAN8720, reserved) | none | IO0, 16, 18, 19, 21, 22, 23, 25, 26, 27 |
+  | Function | ESP32 DevKit | WT32-ETH01 + RoofRoof carrier v1 | ESP32-S3-ETH + RoofRoof carrier v2.0 |
+  |---|---|---|---|
+  | RPWM / LPWM | GPIO25 / GPIO26 | IO14 / IO15 | GPIO16 / GPIO38 |
+  | R_EN and L_EN, joined, with a pull-down | GPIO27 | IO4 | GPIO17 |
+  | R_IS / L_IS current sense (optional, 10k/20k dividers) | GPIO34 / GPIO35 | IO35 / IO32 | GPIO15 / GPIO18 (ADC2) |
+  | 12 V supply sense (100k/22k divider) | GPIO36 | IO36 | GPIO1 |
+  | SS49E Hall output | GPIO39 | IO39 | GPIO2 |
+  | park switches A / B (optional, internal pull-ups) | GPIO32 / GPIO33 | IO33 / IO5 | GPIO39 / GPIO40 |
+  | Ethernet (reserved) | none | LAN8720: IO0, 16, 18, 19, 21, 22, 23, 25, 26, 27 | W5500: GPIO9-14 |
 
-  A custom map is checked by the same rules. Analog inputs use ADC1 only. Travel length, speed and Hall thresholds are settings, never
-  constants.
+  A custom map is checked by the same rules, and a board for the other build's chip is refused. The
+  supply and Hall inputs use ADC1 only. Current sense uses ADC1, or ADC2 on the ESP32-S3-ETH only
+  in the Ethernet only network mode, and reads as unreadable while the WiFi radio is on (12.5.0).
+  Travel length, speed and Hall thresholds are settings, never constants.
 - **Compatibility:** config saved by an older release MUST load and be migrated without a factory
   reset, and a migration MUST NOT turn on any motion feature that was off. The one exception is the
   blind close (`roof.blindClose`, Principle I), on after an upgrade by owner decision.
@@ -1017,4 +1042,4 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
   admit no such exception.
 - Each PR description notes which principles the change touches and how they were satisfied.
 
-**Version**: 12.4.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-11-27
+**Version**: 12.5.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-23

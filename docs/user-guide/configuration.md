@@ -198,7 +198,7 @@ Some settings only work when something else is on - MQTT alerts need MQTT, inter
     "stopHoldMinutes": 5
   },
   "testBox": { "park": false, "weather": false, "daylight": false, "hours": 72, "until": 0 },
-  "ui": { "confirmOpenClose": false },
+  "ui": { "confirmOpenClose": false, "statusLedPercent": 10 },
   "diag": { "enabled": false, "keepSummaries": false, "mqtt": false }
 }
 ```
@@ -313,8 +313,8 @@ The board, the roof's pins and the network mode ([Pins](pins.md), [Network](netw
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `pins.preset` | string | `"unset"` | `devkit` (ESP32 DevKit), `wt32-carrier-v1` (WT32-ETH01 + RoofRoof carrier v1), `custom`, or `unset` (no board chosen: nothing is driven and every move is refused). Settings saved before pins were a setting load as `devkit`, with the DevKit's pins. A named preset fixes the board and every pin: sent alone it fills them in, and sent with different pins it is refused |
-| `pins.board` | string | `"esp32-devkit"` | `esp32-devkit` or `wt32-eth01`. Decides which pins are reserved (the WT32's Ethernet and header) and whether Ethernet starts |
+| `pins.preset` | string | `"unset"` | `devkit` (ESP32 DevKit), `wt32-carrier-v1` (WT32-ETH01 + RoofRoof carrier v1), `s3eth-carrier-v2` (ESP32-S3-ETH + RoofRoof carrier v2.0; the ESP32-S3-ETH build only), `custom`, or `unset` (no board chosen: nothing is driven and every move is refused). Settings saved before pins were a setting load as `devkit`, with the DevKit's pins. A named preset fixes the board and every pin: sent alone it fills them in, and sent with different pins it is refused |
+| `pins.board` | string | `"esp32-devkit"` | `esp32-devkit` or `wt32-eth01` (the classic ESP32 build), or `esp32-s3-eth` (the ESP32-S3-ETH build). Decides which pins are reserved (the board's Ethernet and header) and whether Ethernet starts. A board for the other build's chip is refused |
 | `pins.rpwm`, `pins.lpwm`, `pins.enable` | int | `25`, `26`, `27` | The motor driver's outputs (R_EN and L_EN joined on `enable`) |
 | `pins.currentR`, `pins.currentL` | int | `34`, `35` | The R_IS and L_IS current-sense inputs |
 | `pins.supply`, `pins.hall` | int | `36`, `39` | The 12 V supply sense and the Hall sensor |
@@ -330,7 +330,7 @@ The analog inputs' dividers and trims ([Advanced: the analog front end](pins.md#
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `analog.preset` | string | `"devkit-bench"` | `devkit-bench` (the DevKit bench wiring; the default on every device, new or upgraded), `wt32-carrier-v1.1` (the same, with the supply offset +0.3 V for the v1.1 carrier's reverse-polarity diode; a carrier v1 has none) or `custom`. It doesn't follow `pins.preset`. A named preset fixes every value: sent alone it fills them in; sent with a value that differs from it (by more than 0.0001), it is refused (*"These values belong to a named preset; choose Custom to change one"*) |
+| `analog.preset` | string | `"devkit-bench"` | `devkit-bench` (the DevKit bench wiring; the default on every device, new or upgraded), `wt32-carrier-v1.1` (the same, with the supply offset +0.3 V for the v1.1 carrier's reverse-polarity diode; a carrier v1 has none), `s3eth-carrier-v2` (the same dividers, with the supply offset +0.4 V for the carrier v2.0's 1N5822) or `custom`. It doesn't follow `pins.preset`. A named preset fixes every value: sent alone it fills them in; sent with a value that differs from it (by more than 0.0001), it is refused (*"These values belong to a named preset; choose Custom to change one"*) |
 | `analog.supply.top`, `analog.supply.bottom` | int | `100000`, `22000` | The supply sense divider, in ohms (100 to 10000000 each) |
 | `analog.supply.gain`, `analog.supply.offsetVolts` | number | `1`, `0` | The supply trim: gain 0.8-1.25, offset within ±1 V, and at `roof.minSupplyVolts` it may raise the reading by 1 V at most. Supply volts = pin volts × (top + bottom) / bottom × gain + offsetVolts |
 | `analog.hall.top`, `analog.hall.bottom` | int | `10000`, `20000` | The Hall sensor's divider. Checked for the pin's voltage only: the Hall thresholds are ADC counts |
@@ -367,7 +367,7 @@ sense off.
 | `roof.hallLowCounts` | int | `1100` | Raw reading at or below which the other end's magnet is read (500-3995, at least 80 below the high threshold) |
 | `roof.currentSenseEnabled` | bool | `false` | Use the IBT-2's current outputs for over-current detection; off until they are wired |
 | `roof.maxCurrentAmps` | number | `10` | Motor current that stops the roof as a fault, with current sense on (0.5-40) |
-| `roof.currentAmpsPerVolt` | number | `8.5` | Motor amps per volt at the IBT-2's current-sense output, before the divider (0.5-100); set it by [calibration](../hardware/calibration.md#current-sense) |
+| `roof.currentAmpsPerVolt` | number | `8.5` | Motor amps per volt at the IBT-2's current-sense output, before the divider (0.5-100); set it by [calibration](../hardware/calibration.md#current-sense). On the carrier v2.0 start from about **1.13** with a stock IBT-2 (10 kΩ IS resistors; the reading tops out near 5 A, so keep `roof.maxCurrentAmps` below about 4.5) or about **9.6** with the carrier's optional R27/R28 fitted ([Wiring](../hardware/wiring.md#esp32-s3-eth-roofroof-carrier-v20)) |
 | `roof.minRunningAmps` | number | `0` | With current sense on, a running current below this after a second of driving counts as a broken sense wire (`currentUnreadable`); 0 = off (0-20). Set it from a [bench measurement](../hardware/calibration.md#current-sense) |
 | `roof.minSupplyVolts` | number | `11` | Supply below which a move is refused, or stopped as a fault (6-15) |
 | `roof.blindClose` | bool | `true` | **Blind close**: with a Hall rail fault latched (and no other fault), the [automatic close](close-on-unsafe.md#blind-close-when-the-hall-sensor-has-failed) may drive the roof towards closed once, on time alone, at the slow duty, for at most a move from an unknown position's timeout. On after an update too. Off: a Hall fault leaves the roof where it is and the critical alert says it can't close. One blind close per latched fault, remembered across restarts |
@@ -443,6 +443,7 @@ How the [close on unsafe weather](close-on-unsafe.md#settings-of-the-automatic-c
 | `autoClose.closeStartSeconds` | int | `30` | **Close start limit** (25-120 s): a held-back close must start within this. Never below 25 s, so a network change (which holds a close up to 15 s) isn't a failure |
 | `autoClose.closeGuardSeconds` | int | `30` | **Close guard** (10-120 s): added to a close's own timeout; a close still moving after both is stopped. The roof's own timeout always stops it first |
 | `ui.confirmOpenClose` | bool | `false` | **Ask before Open and Close**: the dashboard's Open and Close ask once before they are sent. Stop never asks |
+| `ui.statusLedPercent` | int | `10` | **Status LED** (0-15 %, Settings → Device, on the ESP32-S3-ETH only): the brightness of the carrier v2.0's RGB LED. Green: closed. Blue: open or opening. Amber: closing, stopped part-way, position unknown, or held (a stand-down or the weather hold). Red: no valid pins. Blinking red: a fault. 0 turns it off. Capped at 15 %: at full drive the LED is glaring in the dark |
 
 The last five `autoClose` fields are under **Settings → Roof → Automatic close → Advanced**. A value out of range is refused with the range.
 

@@ -1,5 +1,5 @@
 ---
-description: "RoofRoof on the network: WiFi on an ESP32 DevKit, wired Ethernet on the WT32-ETH01 with WiFi as an optional fallback, the network mode (Auto, Ethernet only, WiFi only), when the setup hotspot opens, and the Ethernet status."
+description: "RoofRoof on the network: WiFi on an ESP32 DevKit, wired Ethernet on the WT32-ETH01 and the ESP32-S3-ETH with WiFi as an optional fallback, the network mode (Auto, Ethernet only, WiFi only), when the setup hotspot opens, and the Ethernet status."
 ---
 
 # Network: WiFi and Ethernet
@@ -8,8 +8,9 @@ How the controller reaches your network depends on its board ([Pins](pins.md)):
 
 - **ESP32 DevKit**: WiFi, set up from the **RoofRoof-Setup** hotspot ([First Boot](../getting-started/first-setup.md)). Nothing on this page changes it.
 - **WT32-ETH01** (on the RoofRoof carrier): wired **Ethernet**, with WiFi as an optional fallback. Wired Ethernet keeps the roof's controller on the network where WiFi drops out.
+- **ESP32-S3-ETH** (on the RoofRoof carrier v2.0): wired **Ethernet** through its W5500 chip, with WiFi as an optional fallback, as on the WT32-ETH01. It runs its own firmware build ([Flashing](../getting-started/flashing.md#esp32-s3-eth-on-the-carrier-v20)).
 
-The same firmware runs on both. Ethernet starts only on a board that has it, so a DevKit never touches the WT32's Ethernet pins.
+The same firmware runs on the DevKit and the WT32-ETH01. Ethernet starts only on a board that has it, so a DevKit never touches the WT32's Ethernet pins.
 
 ---
 
@@ -75,6 +76,12 @@ In **Ethernet only** the hotspot never opens.
 
 While the hotspot is open the roof can't be opened, on any board ([First Boot](../getting-started/first-setup.md#if-the-wifi-is-down-at-startup)).
 
+### Ethernet on the ESP32-S3-ETH
+
+On the ESP32-S3-ETH the device starts the W5500 over SPI at boot (GPIO9 to 14; the start fails if the chip doesn't answer), with the chip's own Ethernet MAC address, and from there everything is as on the WT32-ETH01: DHCP under the host name, IPv6, the default route, and the network modes below. The start-up log names the Ethernet address and MAC. While the cable has a link but no address, the log says so once a minute with the frames sent and received ([Troubleshooting](../reference/troubleshooting.md#link-up-but-no-address)).
+
+**Current sense on the carrier v2** is on ADC2, which can't be read while the WiFi radio runs: with current sense on, use **Ethernet only** ([Pins](pins.md#warnings-saved-with-the-reason)).
+
 ---
 
 ## Ethernet in the status
@@ -85,4 +92,4 @@ The dashboard's and the **System** page's network rows show Ethernet when it is 
 "ethernet": { "mode": "auto", "present": true, "started": true, "phyFound": true, "link": true, "speedMbps": 100, "fullDuplex": true, "ip": "192.168.1.43", "mac": "AA:BB:CC:DD:EE:01", "ipv6": ["fe80::aabb:ccff:fedd:ee01"] }
 ```
 
-`mode` is the network mode in effect since the start (`auto`, `ethernet` or `wifi`; always `wifi` on a DevKit): a saved change shows here only after the restart. `present` is false on a DevKit and in **WiFi only**; `phyFound` false means the LAN8720 didn't answer (for example a WT32 preset on a board that isn't one). The [wiring check](pins.md#the-ethernet-check) reports the link, its speed and the address too.
+`mode` is the network mode in effect since the start (`auto`, `ethernet` or `wifi`; always `wifi` on a DevKit): a saved change shows here only after the restart. `present` is false on a DevKit and in **WiFi only**; `phyFound` false means the Ethernet chip (the LAN8720, or the S3-ETH's W5500) didn't answer (for example a WT32 preset on a board that isn't one). The [wiring check](pins.md#the-ethernet-check) reports the link, its speed and the address too.

@@ -32,7 +32,7 @@ The pins are a setting, chosen from a board preset on the [Pins](../user-guide/p
 
 ## Pin table
 
-The two presets. The names in the second column are the keys of the `pins` setting ([Configuration](../user-guide/configuration.md#pins-and-network)).
+The three presets. The names in the second column are the keys of the `pins` setting ([Configuration](../user-guide/configuration.md#pins-and-network)).
 
 ### ESP32 DevKit
 
@@ -76,6 +76,34 @@ The WT32-ETH01 is a classic ESP32 (4 MB flash, no PSRAM) with a LAN8720 Ethernet
 - **The header.** The WT32 brings out IO2, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36 and 39, plus IO0, IO1 (TX0) and IO3 (RX0) for flashing ([Flashing](../getting-started/flashing.md#wt32-eth01-the-first-flash)). A Custom map on this board can only use the first list, less IO17, which the pin rules keep free on every board for a WROVER module's PSRAM. IO2 and IO12 are left free by the preset.
 - **The analog inputs are all on ADC1** (IO32, 35, 36, 39), as on the DevKit.
 
+### ESP32-S3-ETH + RoofRoof carrier v2.0
+
+The Waveshare ESP32-S3-ETH is an ESP32-S3 (ESP32-S3R8: 8 MB octal PSRAM, 16 MB flash) with a W5500 Ethernet chip on SPI. It plugs into the carrier v2.0 ([Build & order](build-and-order.md)), which buffers RPWM, LPWM and EN to 5 V through a 74HCT125 (U2) and holds the dividers, the clamps and the pull-downs. It runs its own firmware build ([Flashing](../getting-started/flashing.md#esp32-s3-eth-on-the-carrier-v20)).
+
+| GPIO | Setting | Use | Notes |
+|---|---|---|---|
+| 16 | `rpwm` | IBT-2 RPWM, forward PWM | Output, through U2. 1 kΩ + 10 kΩ pull-down at the buffer input |
+| 38 | `lpwm` | IBT-2 LPWM, reverse PWM | Output, through U2, the same |
+| 17 | `enable` | IBT-2 R_EN and L_EN, joined | Output, through U2. **10 kΩ pull-down at the buffer input (R9) and 15 kΩ on the IBT-2 side (R21)**. Low = off |
+| 15 | `currentR` | IBT-2 R_IS current sense | **ADC2**. 10k/20k divider, 1 µF, BAT85 clamp. Optional |
+| 18 | `currentL` | IBT-2 L_IS current sense | **ADC2**, the same. Optional |
+| 1 | `supply` | 12 V supply sense | ADC1. 100k/22k divider, after the PTC and the 1N5822 |
+| 2 | `hall` | SS49E Hall sensor output | ADC1. 10k/20k divider, 100 nF, BAT85 clamp |
+| 39 | `parkA` | Park switch A | Input. 1.5 kΩ pull-up on the carrier (the internal one may stay on), 2.2 kΩ series, clamps |
+| 40 | `parkB` | Park switch B | Input, the same |
+| 41 | | AUX (spare contact input) | Not used by the firmware |
+| 42 | | RGB status LED (WS2812B through U2's fourth gate) | Driven by the firmware when no roof function uses GPIO42 ([`ui.statusLedPercent`](../user-guide/configuration.md#automatic-close)) |
+| 9-14 | | Ethernet (W5500: RST 9, INT 10, MOSI 11, MISO 12, SCLK 13, CS 14) | Reserved: never a roof function |
+
+### The S3 carrier's notes
+
+- **Only three ADC1 pins reach the header** (GPIO1, 2 and 3, and GPIO3 is a strapping pin), so the supply and the Hall sensor, which the roof's safety depends on, are on ADC1, and the optional current sense is on ADC2. ADC2 can't be read while the WiFi radio runs: with current sense on, the network mode must be **Ethernet only**, and with the radio on the current reads as unreadable ([Pins](../user-guide/pins.md#warnings-saved-with-the-reason)).
+- **Current-sense scale.** A common IBT-2 has 10 kΩ IS resistors. With the carrier's 30 kΩ divider in parallel that is about 0.88 V per amp at IS (`roof.currentAmpsPerVolt` about **1.13**), and the reading saturates near 5 A. Fitting the optional **R27/R28** (1 kΩ, IS to GND) gives about **9.6** A/V and a full scale near 40 A. The global default of 8.5 fits neither, so set it, then calibrate with a meter in series ([Calibration](calibration.md#current-sense)).
+- **USB power with the 12 V off.** On the module's USB-C the 5 V rail, U2 and the IBT-2's logic are unpowered. The firmware never switches RPWM, LPWM or EN on from off while the supply sense reads below `roof.minSupplyVolts` (or can't be read), so a USB-only board drives none of them high.
+- **No WT32 probe.** The S3 build never runs the WT32-ETH01's boot probe, which would drive GPIO16 (RPWM) and GPIO18 (L_IS).
+- **Never plug a camera into the S3-ETH on this carrier**: its camera lines are the roof's pins.
+- **Strapping pins** (GPIO0, 3, 45, 46) are refused for every function on the S3, not just warned about.
+
 ### Custom pins
 
 **Custom** on the [Pins](../user-guide/pins.md) page keeps the board and lets you set each function's pin. A Custom map is checked by the same [rules](#pin-rules) as the presets, as you type and again by the device when you save. Every function always has a pin, even a park switch or a current-sense input you haven't fitted: an input pin can't drive anything.
@@ -98,6 +126,8 @@ The device refuses a pin set (on the Pins page as you edit, and when it is saved
 - a pin already given to another function;
 - any board but the WT32-ETH01, once the device has seen its Ethernet chip answer;
 - for EN, a strapping pin or one the chip drives while it starts (GPIO0, 2, 5, 12, 14 and 15): a pulse there could enable the driver while the PWM pins glitch.
+
+On the ESP32-S3-ETH the S3's own rules apply instead ([Pins](../user-guide/pins.md#errors-refused)): its flash and octal PSRAM (GPIO26 to 37), USB (GPIO19, 20), serial port (GPIO43, 44), the W5500 (GPIO9 to 14), the module's TF slot, camera power and RGB LED (GPIO4 to 8, 21) and its strapping pins (GPIO0, 3, 45, 46) are refused; the supply and Hall must be on ADC1 (GPIO1 to 10), current sense on ADC1 or ADC2 (GPIO1 to 20).
 
 It **warns**, and still saves, when any other function sits on a strapping pin (GPIO2, 5, 12 or 15; GPIO0 is already refused as a probe pin), saying what that pin does at reset. The full list, with each warning's meaning, is on the [Pins](../user-guide/pins.md#the-pin-rules) page.
 

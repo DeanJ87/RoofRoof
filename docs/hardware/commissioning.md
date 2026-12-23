@@ -5,7 +5,7 @@ description: "Commissioning a new RoofRoof roof controller, in order: wiring and
 # Commissioning guide
 
 !!! note "Pins and readings for v1 and the DevKit"
-    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, use the connector table and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet. The general rules here still apply.
+    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, first do the [ESP32-S3-ETH bench checks](#the-esp32-s3-eth-on-the-carrier-v20) below and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors). The stages here still apply after that.
 
 This is the one ordered procedure for bringing a new roof controller into service, from a bare board on the bench to a roof that closes itself in the rain. Do the stages in order. Each stage rests on the ones before it, and the order is the safety order:
 
@@ -20,7 +20,7 @@ Just want to see the motor turn on the bench before the Hall sensor exists? The 
 <!-- diagram: DIA-30
 sources: lib/BoardLogic/src/PinMap.cpp lib/BoardLogic/src/WiringCheck.cpp lib/RoofLogic/src/RoofController.cpp lib/CloseSequenceLogic/src/CloseSequence.cpp include/CloseOnUnsafe.h
 blocking: true
-fingerprint: e6617e3e8c4904d0
+fingerprint: f028ed0c98956481
 -->
 <figure class="diagram" markdown>
 
@@ -330,6 +330,21 @@ These are checks for someone who wants proof beyond the commissioning steps. The
 - The poller's stack low-water mark (debug log) stays above 2 KB with N.I.N.A.'s full reply; the main loop's and the motion task's stack and heap headroom after a full sequence and with N.I.N.A. polling the Dome stay above 2 KB.
 
 ---
+
+## The ESP32-S3-ETH on the carrier v2.0
+
+Before stage 1 on a carrier v2.0, check the module and the firmware on the bench, with the motor disconnected and the IBT-2 cable unplugged. Flash it first ([Flashing](../getting-started/flashing.md#esp32-s3-eth-on-the-carrier-v20)).
+
+1. **Start-up log.** On the module's USB-C, with a serial monitor at 115200, the log shows the chip (`ESP32-S3`), `Flash: 16777216 bytes`, `PSRAM: 8388608 bytes`, and `partitions s3e16`.
+2. **Ethernet.** With a cable to an untagged switch port, the log shows the Ethernet MAC and, within a few seconds, an address. The status's `ethernet` block shows `"link": true` and the address ([Troubleshooting](../reference/troubleshooting.md#link-up-but-no-address) if not).
+3. **Both update slots.** Upload the same firmware twice on the **Updates** page. Each upload boots from the other slot (the System page's partitions), and the settings stay.
+4. **Choose the board.** The setup wizard or the Pins page offers **ESP32-S3-ETH + carrier v2**, with two warnings for current sense on ADC2. Choose it, set the analog preset **S3 carrier v2**, and restart.
+5. **Status LED.** At the default 10 % it is green with the roof closed, blue open or opening, amber closing, stopped part-way, position unknown or held, and blinking red on a fault. Red means the pins aren't valid. **Settings → Device → Status LED** 0 turns it off.
+6. **ADC1 readings.** With the 12 V on, the supply reading matches a meter at the terminal within about 0.1 V (otherwise [calibrate the supply](../user-guide/pins.md#calibrate-the-supply-to-a-measured-voltage)), and the Hall reading moves as a magnet passes the sensor.
+7. **ADC2 current sense.** Set the network mode to **Ethernet only** and restart. With current sense on, the idle current reads near 0 A. In **Auto** with WiFi joined, saving current sense on is refused.
+8. **Motor outputs low.** With a meter on TP RPWM5, LPWM5 and EN5 (the IBT-2 side of U2): 0 V while RESET is held, 0 V through the start, and 0 V on the module's USB-C alone with the 12 V off.
+9. **The wiring check** on the Pins page passes for EN's pull-down, the supply, the Hall sensor and the park inputs, and reports Ethernet with the W5500.
+10. **Low-supply rule** (module on USB only, 12 V off, IBT-2 unplugged). A jog or a move is refused: the supply reads below `roof.minSupplyVolts`, and the firmware doesn't drive GPIO16, 17 or 38 high. TP3 (5 V) stays well under 1 V and EN5 near 0 V.
 
 ## If a step fails
 
