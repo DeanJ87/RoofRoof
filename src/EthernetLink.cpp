@@ -96,6 +96,51 @@ namespace SQM
             std::atomic<uint32_t> rxFrames{0};
             esp_err_t (*driverTransmit)(esp_eth_mac_t *, uint8_t *, uint32_t) = nullptr;
 
+            // A W5500 register or buffer read (bench diagnostics): offset, block (0 common,
+            // 1 socket 0's registers, 2 its TX buffer), up to 4 bytes big-endian.
+            uint32_t chipRead(uint32_t offset, uint32_t block, uint32_t len)
+            {
+                uint8_t bytes[4] = {};
+                if (!W5500Spi::readRegister(offset << 16 | block << 3, bytes, len))
+                    return 0xFFFFFFFF;
+                uint32_t value = 0;
+                for (uint32_t i = 0; i < len; ++i)
+                    value = value << 8 | bytes[i];
+                return value;
+            }
+
+            // ARP senders seen (which subnet the cable is on) and the probe's target.
+            constexpr size_t ARP_SENDERS = 5;
+            uint32_t arpSenders[ARP_SENDERS] = {};
+            size_t arpSenderCount = 0;
+            std::atomic<uint32_t> probeTarget{0}; // the first sender's IPv4, network order bytes packed
+            std::atomic<uint32_t> arpRepliesToUs{0};
+            std::atomic<uint32_t> probesSent{0};
+
+            void noteArp(const uint8_t *f, uint32_t length, const uint8_t *us)
+            {
+                if (length < 42 || f[12] != 0x08 || f[13] != 0x06)
+                    return;
+                const uint16_t op = static_cast<uint16_t>(f[20] << 8 | f[21]);
+                const uint32_t ip = static_cast<uint32_t>(f[28]) << 24 | f[29] << 16 | f[30] << 8 | f[31];
+                if (op == 2 && memcmp(f + 32, us, 6) == 0)
+                {
+                    arpRepliesToUs.fetch_add(1);
+                    Logger::info("Ethernet", "ARP reply to us from %u.%u.%u.%u (%02X:%02X:%02X:%02X:%02X:%02X)", f[28], f[29], f[30], f[31],
+                                 f[22], f[23], f[24], f[25], f[26], f[27]);
+                }
+                if (ip == 0 || arpSenderCount >= ARP_SENDERS)
+                    return;
+                for (size_t i = 0; i < arpSenderCount; ++i)
+                    if (arpSenders[i] == ip)
+                        return;
+                arpSenders[arpSenderCount++] = ip;
+                if (probeTarget.load() == 0)
+                    probeTarget = ip;
+                Logger::info("Ethernet", "ARP %s from %u.%u.%u.%u (%02X:%02X:%02X:%02X:%02X:%02X)", op == 1 ? "request" : "reply", f[28], f[29],
+                             f[30], f[31], f[22], f[23], f[24], f[25], f[26], f[27]);
+            }
+
             // Received frames by destination (bench diagnostics).
             std::atomic<uint32_t> rxBroadcast{0};
             std::atomic<uint32_t> rxMulticast{0};
@@ -129,6 +174,7 @@ namespace SQM
             {
                 if (length < 14)
                     return;
+                noteArp(f, length, ourMac);
                 bool broadcast = true;
                 for (int i = 0; i < 6; ++i)
                     broadcast = broadcast && f[i] == 0xFF;
@@ -147,13 +193,47 @@ namespace SQM
                 }
             }
 
+            // Bench: the frame as the W5500 holds it in its TX buffer, against what was sent.
+            void checkSent(const uint8_t *buf, uint32_t length, uint32_t wrBefore, esp_err_t ret)
+            {
+                const uint32_t wrAfter = chipRead(0x0024, 1, 2);
+                const uint32_t rdAfter = chipRead(0x0022, 1, 2);
+                uint8_t held[16] = {};
+                const uint32_t n = length < sizeof(held) ? length : sizeof(held);
+                const bool read = W5500Spi::readRegister((wrBefore & 0x3FFF) << 16 | 2u << 3, held, n);
+                Logger::info("Ethernet", "TX check: ret %d, WR %u -> %u (expected +%u), RD %u, first %u bytes in the chip %s", static_cast<int>(ret),
+                             static_cast<unsigned>(wrBefore), static_cast<unsigned>(wrAfter), static_cast<unsigned>(length),
+                             static_cast<unsigned>(rdAfter), static_cast<unsigned>(n),
+                             !read ? "unread" : memcmp(held, buf, n) == 0 ? "match" : "DIFFER");
+            }
+
             esp_err_t countedTransmit(esp_eth_mac_t *mac, uint8_t *buf, uint32_t length)
             {
-                if (Bench::BUILD && txFrames.load() + txFailed.load() < TX_DUMPS)
+                const bool check = Bench::BUILD && txFrames.load() + txFailed.load() < TX_DUMPS;
+                if (check)
                     dumpFrame("TX", buf, length);
+                const uint32_t wrBefore = check ? chipRead(0x0024, 1, 2) : 0;
                 const esp_err_t ret = driverTransmit(mac, buf, length);
                 (ret == ESP_OK ? txFrames : txFailed).fetch_add(1);
+                if (check)
+                    checkSent(buf, length, wrBefore, ret);
                 return ret;
+            }
+
+            // Bench: an ARP probe (RFC 5227: sender IP 0.0.0.0) for the first ARP sender seen,
+            // padded to the 60-byte minimum. A reply to our MAC proves frames reach the wire.
+            void sendArpProbe(uint32_t target)
+            {
+                uint8_t f[60] = {};
+                memset(f, 0xFF, 6);
+                memcpy(f + 6, ourMac, 6);
+                const uint8_t head[] = {0x08, 0x06, 0x00, 0x01, 0x08, 0x00, 6, 4, 0x00, 0x01};
+                memcpy(f + 12, head, sizeof(head));
+                memcpy(f + 22, ourMac, 6);
+                for (int i = 0; i < 4; ++i)
+                    f[38 + i] = static_cast<uint8_t>(target >> (24 - 8 * i));
+                if (esp_eth_transmit(handle, f, sizeof(f)) == ESP_OK)
+                    probesSent.fetch_add(1);
             }
 
             // As the netif glue's own input (esp_eth_netif_glue.c), counted.
@@ -447,6 +527,12 @@ namespace SQM
             if (netif != nullptr)
                 esp_netif_dhcpc_get_status(netif, &dhcp);
             const W5500Spi::Counters spi = W5500Spi::counters();
+            const uint32_t target = probeTarget.load();
+            if (target != 0 && !addressed.load())
+                sendArpProbe(target);
+            Logger::info(TAG, "W5500 diag: ARP probes sent %u (for %u.%u.%u.%u), ARP replies to us %u", static_cast<unsigned>(probesSent.load()),
+                         static_cast<unsigned>(target >> 24), static_cast<unsigned>(target >> 16 & 0xFF), static_cast<unsigned>(target >> 8 & 0xFF),
+                         static_cast<unsigned>(target & 0xFF), static_cast<unsigned>(arpRepliesToUs.load()));
             uint8_t shar[6] = {};
             W5500Spi::readRegister(w5500Address(0x0009, W5500_COMMON), shar, sizeof(shar));
             uint8_t netifMac[6] = {};

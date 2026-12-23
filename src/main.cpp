@@ -14,6 +14,7 @@
 #include "Diagnostics.h"
 #include "EthernetLink.h"
 #include "NetState.h"
+#include "StatusLedDriver.h"
 #include "PinSetup.h"
 #include "RoofText.h"
 #include "Config.h"
@@ -543,6 +544,18 @@ void setup()
     }
 }
 
+// Spec 054: the roof's state on the carrier v2.0's status LED (S3 build only).
+void updateStatusLed()
+{
+    StatusLed::Inputs in;
+    in.pinsValid = PinSetup::valid();
+    in.state = roofControl.state();
+    in.faultLatched = in.state == Roof::State::Error;
+    in.held = closeOnUnsafe.standDown().seconds >= 0 || closeOnUnsafe.weatherHoldStatus().leftSeconds >= 0;
+    in.percent = config.ui.statusLedPercent;
+    StatusLedDriver::update(in, millis());
+}
+
 void loop()
 {
     esp_task_wdt_reset();
@@ -554,6 +567,7 @@ void loop()
     wifiManager->handle();
     NetState::tick();  // spec 038: how long the network has been up
     EthernetLink::benchDiagnostics(millis()); // spec 054 bring-up: bench builds on the S3 only
+    updateStatusLed();                         // spec 054: the carrier v2.0's RGB LED
     startWhenOnline(); // spec 023
 
     // Joined a network from the setup hotspot: restart so time, MQTT, Alpaca
