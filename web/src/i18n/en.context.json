@@ -839,7 +839,7 @@
   "pins.preset.wt32": "Pins page and setup wizard: choice card title for the WT32-ETH01 on RoofRoof's carrier board; label, max 32 chars. Keep the product names.",
   "pins.presetDetail.custom": "Pins page and setup wizard: choice card detail; one sentence, max 90 chars.",
   "pins.presetDetail.devkit": "Pins page and setup wizard: choice card detail; one sentence, max 90 chars.",
-  "pins.presetDetail.s3eth": "Pins page and setup wizard: choice card detail; one sentence, max 90 chars. W5500 is the Ethernet chip: keep it.",
+  "pins.presetDetail.s3eth": "Pins page and setup wizard: choice card detail; one sentence, max 90 chars.",
   "pins.presetDetail.wt32": "Pins page and setup wizard: choice card detail; one sentence, max 90 chars.",
   "pins.presetLabel": "Pins page, Settings -> Roof and System: a heading or row label for the chosen preset; label, max 32 chars.",
   "pins.pullup.external": "Pins page -> Advanced fold: a pull-up choice: a resistor fitted on the board; label, max 32 chars.",

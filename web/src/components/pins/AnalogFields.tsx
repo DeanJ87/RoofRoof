@@ -30,16 +30,16 @@ const PRESET_ICON: Record<AnalogPreset, string> = {
   's3eth-carrier-v2': 'link',
   custom: 'switch',
 };
-// The device's named presets for its chip (spec 054), then Custom; before 054 the document had all of them.
+// The device's named presets for its chip (spec 054), then Custom; older documents list the classic two.
 const presetChoices = (doc: PinsDocument | null): Choice[] =>
-  [...(doc?.analogPresets?.map((a) => a.preset) ?? (['devkit-bench', 'wt32-carrier-v1.1'] as AnalogPreset[])), 'custom' as AnalogPreset]
-    .filter((preset, index, all) => all.indexOf(preset) === index && preset in PRESET_KEY)
-    .map((preset) => ({
+  [...(doc?.analogPresets?.map((a) => a.preset) ?? (['devkit-bench', 'wt32-carrier-v1.1'] as AnalogPreset[])), 'custom' as const].map(
+    (preset) => ({
       value: preset,
       icon: PRESET_ICON[preset],
       title: t(PRESET_KEY[preset][0]),
       detail: t(PRESET_KEY[preset][1]),
-    }));
+    }),
+  );
 
 const inputLabel = (input: AnalogInput) => t(`pins.fn.${input}`);
 const volts = (value: number | null) => (value === null ? '--' : t('pins.analog.volts', { value: formatNumber(value, 2) }));
