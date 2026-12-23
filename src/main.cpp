@@ -530,8 +530,17 @@ void setup()
     abort();
 #endif
     Logger::info("Main", "=== Setup complete ===");
-    Logger::info("Main", "IP Address: %s", wifiManager->getIPAddress().c_str());
-    Logger::info("Main", "MAC Address: %s", wifiManager->getMACAddress().c_str());
+    if (EthernetLink::present())
+    {
+        // The wired board: its Ethernet interface (an address comes later, by DHCP).
+        Logger::info("Main", "Ethernet IP Address: %s", EthernetLink::hasAddress() ? EthernetLink::ipText().c_str() : "none yet");
+        Logger::info("Main", "Ethernet MAC Address: %s", EthernetLink::macText().c_str());
+    }
+    if (!NetState::ethernetOnly())
+    {
+        Logger::info("Main", "IP Address: %s", wifiManager->getIPAddress().c_str());
+        Logger::info("Main", "MAC Address: %s", wifiManager->getMACAddress().c_str());
+    }
 }
 
 void loop()

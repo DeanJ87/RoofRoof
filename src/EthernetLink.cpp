@@ -102,6 +102,9 @@ namespace SQM
                 static spi_device_interface_config_t device = {};
                 device.mode = 0;
                 device.clock_speed_hz = W5500_SPI_MHZ * 1000 * 1000;
+                // As Arduino's ETH class sets it for the W5500 (Waveshare's examples): SCLK 13 and
+                // MISO 12 are routed through the GPIO matrix, so MISO is sampled late enough.
+                device.input_delay_ns = 20;
                 device.spics_io_num = Board::W5500_CS;
                 device.queue_size = 20;
                 eth_w5500_config_t w5500 = ETH_W5500_DEFAULT_CONFIG(SPI2_HOST, &device);
@@ -179,7 +182,7 @@ namespace SQM
             const bool ok = install(config);
             driverStarted = ok;
             if (ok)
-                Logger::info(TAG, "Started (%s)", CHIP_NAME);
+                Logger::info(TAG, "Started (%s, MAC %s)", CHIP_NAME, macText().c_str());
             else
                 Logger::error(TAG, "Didn't start: the %s didn't answer", CHIP_NAME);
         }
@@ -264,6 +267,24 @@ namespace SQM
             return addresses;
         }
 
+        std::string macText()
+        {
+            uint8_t mac[6] = {};
+            char text[20] = "";
+            if (started() && esp_eth_ioctl(handle, ETH_CMD_G_MAC_ADDR, mac) == ESP_OK)
+                snprintf(text, sizeof(text), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+            return text;
+        }
+
+        std::string ipText()
+        {
+            char text[20] = "";
+            esp_netif_ip_info_t ip{};
+            if (hasAddress() && esp_netif_get_ip_info(netif, &ip) == ESP_OK)
+                snprintf(text, sizeof(text), IPSTR, IP2STR(&ip.ip));
+            return text;
+        }
+
         void appendStatus(JsonDocument &doc)
         {
             JsonObject eth = doc.createNestedObject("ethernet");
@@ -274,16 +295,8 @@ namespace SQM
             eth["link"] = linkUp();
             eth["speedMbps"] = speedMbps();
             eth["fullDuplex"] = fullDuplex();
-            char text[20] = "";
-            esp_netif_ip_info_t ip{};
-            if (hasAddress() && esp_netif_get_ip_info(netif, &ip) == ESP_OK)
-                snprintf(text, sizeof(text), IPSTR, IP2STR(&ip.ip));
-            eth["ip"] = std::string(text);
-            uint8_t mac[6] = {};
-            text[0] = '\0';
-            if (started() && esp_eth_ioctl(handle, ETH_CMD_G_MAC_ADDR, mac) == ESP_OK)
-                snprintf(text, sizeof(text), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-            eth["mac"] = std::string(text);
+            eth["ip"] = ipText();
+            eth["mac"] = macText();
             JsonArray ipv6 = eth.createNestedArray("ipv6");
             for (const Net::Ipv6 &address : ipv6Addresses())
                 ipv6.add(Net::formatIpv6(address));

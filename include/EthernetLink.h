@@ -5,6 +5,7 @@
 
 #include <ArduinoJson.h>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "Config.h"
@@ -34,6 +35,9 @@ namespace SQM
         // How long the link has been up; 0 without one.
         uint32_t msSinceLink(uint32_t nowMs);
         std::vector<Net::Ipv6> ipv6Addresses();
+        // "AA:BB:CC:DD:EE:FF" once started, "" before; the IPv4 address, "" without one.
+        std::string macText();
+        std::string ipText();
 
         // The status document's `ethernet` block.
         void appendStatus(JsonDocument &doc);
