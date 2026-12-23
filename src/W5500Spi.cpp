@@ -1,0 +1,127 @@
+#include "W5500Spi.h"
+
+#if ROOFROOF_S3ETH
+#include <atomic>
+#include <cstring>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+namespace SQM
+{
+    namespace W5500Spi
+    {
+        namespace
+        {
+            constexpr uint32_t LOCK_TIMEOUT_MS = 50;
+            constexpr uint32_t ADDR_OFFSET = 16; // W5500_ADDR_OFFSET
+            constexpr uint32_t RWB_OFFSET = 2;   // W5500_RWB_OFFSET
+
+            struct Context
+            {
+                spi_host_device_t host = SPI2_HOST;
+                spi_device_interface_config_t device = {};
+                spi_device_handle_t handle = nullptr;
+                SemaphoreHandle_t lock = nullptr;
+            };
+            Context context;
+            std::atomic<uint32_t> reads{0};
+            std::atomic<uint32_t> writes{0};
+            std::atomic<uint32_t> errors{0};
+
+            void *init(const void *config)
+            {
+                auto *c = static_cast<Context *>(const_cast<void *>(config));
+                spi_device_interface_config_t device = c->device;
+                device.command_bits = 16; // the W5500 frame's address phase
+                device.address_bits = 8;  // its control phase
+                if (spi_bus_add_device(c->host, &device, &c->handle) != ESP_OK)
+                    return nullptr;
+                c->lock = xSemaphoreCreateMutex();
+                return c->lock != nullptr ? c : nullptr;
+            }
+
+            esp_err_t deinit(void *ctx)
+            {
+                auto *c = static_cast<Context *>(ctx);
+                spi_bus_remove_device(c->handle);
+                vSemaphoreDelete(c->lock);
+                c->handle = nullptr;
+                c->lock = nullptr;
+                return ESP_OK;
+            }
+
+            esp_err_t transfer(Context *c, spi_transaction_t &trans)
+            {
+                if (c == nullptr || c->lock == nullptr || xSemaphoreTake(c->lock, pdMS_TO_TICKS(LOCK_TIMEOUT_MS)) != pdTRUE)
+                {
+                    errors.fetch_add(1);
+                    return ESP_ERR_TIMEOUT;
+                }
+                const esp_err_t ret = spi_device_polling_transmit(c->handle, &trans);
+                xSemaphoreGive(c->lock);
+                if (ret != ESP_OK)
+                    errors.fetch_add(1);
+                return ret;
+            }
+
+            esp_err_t write(void *ctx, uint32_t cmd, uint32_t addr, const void *data, uint32_t len)
+            {
+                spi_transaction_t trans = {};
+                trans.cmd = static_cast<uint16_t>(cmd);
+                trans.addr = addr;
+                trans.length = 8 * len;
+                trans.tx_buffer = data;
+                writes.fetch_add(1);
+                return transfer(static_cast<Context *>(ctx), trans);
+            }
+
+            esp_err_t read(void *ctx, uint32_t cmd, uint32_t addr, void *data, uint32_t len)
+            {
+                spi_transaction_t trans = {};
+                // Registers (up to 4 bytes) into the transaction itself, as the driver does.
+                trans.flags = len <= 4 ? SPI_TRANS_USE_RXDATA : 0;
+                trans.cmd = static_cast<uint16_t>(cmd);
+                trans.addr = addr;
+                trans.length = 8 * len;
+                trans.rx_buffer = len <= 4 ? nullptr : data;
+                reads.fetch_add(1);
+                const esp_err_t ret = transfer(static_cast<Context *>(ctx), trans);
+                if (len <= 4)
+                    memcpy(data, trans.rx_data, len);
+                return ret;
+            }
+        } // namespace
+
+        eth_spi_custom_driver_config_t hooks(spi_host_device_t host, const spi_device_interface_config_t &device)
+        {
+            context.host = host;
+            context.device = device;
+            eth_spi_custom_driver_config_t h = {};
+            h.config = &context;
+            h.init = init;
+            h.deinit = deinit;
+            h.read = read;
+            h.write = write;
+            return h;
+        }
+
+        Counters counters()
+        {
+            Counters c;
+            c.reads = reads.load();
+            c.writes = writes.load();
+            c.errors = errors.load();
+            return c;
+        }
+
+        bool readRegister(uint32_t address, uint8_t *data, uint32_t len)
+        {
+            if (context.handle == nullptr)
+                return false;
+            const uint32_t cmd = address >> ADDR_OFFSET;
+            const uint32_t addr = (address & 0xFFFF) | (0u << RWB_OFFSET); // read, variable length
+            return read(&context, cmd, addr, data, len) == ESP_OK;
+        }
+    } // namespace W5500Spi
+} // namespace SQM
+#endif

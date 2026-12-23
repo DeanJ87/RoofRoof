@@ -35,6 +35,8 @@ namespace SQM
         // How long the link has been up; 0 without one.
         uint32_t msSinceLink(uint32_t nowMs);
         std::vector<Net::Ipv6> ipv6Addresses();
+        // Main loop: a bench build on the ESP32-S3-ETH logs the W5500's state every 5 s (spec 054 bring-up).
+        void benchDiagnostics(uint32_t nowMs);
         // "AA:BB:CC:DD:EE:FF" once started, "" before; the IPv4 address, "" without one.
         std::string macText();
         std::string ipText();

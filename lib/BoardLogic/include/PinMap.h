@@ -144,6 +144,13 @@ namespace SQM
             static bool has(uint64_t set, unsigned pin) { return pin < 64 && (set & gpioBit(pin)) != 0; }
         };
 
+        // Spec 054: whether an analog read on `pin` means anything now. ADC2
+        // belongs to the Wi-Fi driver while the radio is on (it reads 0 then).
+        inline bool analogReadableNow(uint64_t adc2Pins, unsigned pin, bool radioOn)
+        {
+            return !(radioOn && Facts::has(adc2Pins, pin));
+        }
+
         // The facts of `board` for a firmware running on `chip`. A board for
         // another chip keeps its own pins and the rules refuse it (WrongChip).
         // `psram` (the chip reports PSRAM) no longer changes them: on the

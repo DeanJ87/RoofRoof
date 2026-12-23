@@ -67,6 +67,7 @@ namespace SQM
             };
             Mode mode = Mode::SkippedPsram;
             // Running.
+            bool w5500 = false; // the ESP32-S3-ETH's W5500 (spec 054), else the WT32-ETH01's LAN8720
             bool started = false;
             bool phyFound = false;
             bool link = false;

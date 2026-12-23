@@ -1,6 +1,9 @@
 #include <Arduino.h>
+#include <cmath>
+#include <esp_wifi.h>
 
 #include "RoofControl.h"
+#include "BuildTarget.h"
 #include "Logger.h"
 #include "MotionGuards.h"
 #include "RoofLocked.h"
@@ -15,12 +18,19 @@ namespace SQM
 {
     namespace
     {
-        float averagePinMillivolts(uint8_t pin)
+        float averagePinMillivolts(uint8_t pin, uint8_t count)
         {
-            uint32_t samples[RoofIo::CURRENT_SAMPLES];
-            for (uint32_t &sample : samples)
-                sample = analogReadMilliVolts(pin);
-            return RoofIo::averageMillivolts(samples, RoofIo::CURRENT_SAMPLES);
+            uint32_t samples[RoofIo::MAX_SAMPLES];
+            for (uint8_t i = 0; i < count; ++i)
+                samples[i] = analogReadMilliVolts(pin);
+            return RoofIo::averageMillivolts(samples, count);
+        }
+
+        // The Wi-Fi radio is on (station, hotspot or both); not started counts as off.
+        bool wifiRadioOn()
+        {
+            wifi_mode_t mode = WIFI_MODE_NULL;
+            return esp_wifi_get_mode(&mode) == ESP_OK && mode != WIFI_MODE_NULL;
         }
 
         Board::SwitchLevel levelOf(RoofIo::Contact contact)
@@ -88,8 +98,18 @@ namespace SQM
     void RoofControl::takePins(const Board::PinMap &inEffect, bool valid, const std::string &reason)
     {
         pins = inEffect;
+        adc2Pins = Board::facts(inEffect.board, false, BuildTarget::CHIP).adc2;
         pinsValid = valid;
         pinsReason = reason;
+    }
+
+    float RoofControl::senseMillivolts(uint8_t pin, uint8_t samples) const
+    {
+        // Spec 054: asked before and after, so a radio started mid-read can't pass a 0 for a reading.
+        if (!Board::analogReadableNow(adc2Pins, pin, wifiRadioOn()))
+            return NAN;
+        const float mv = averagePinMillivolts(pin, samples);
+        return Board::analogReadableNow(adc2Pins, pin, wifiRadioOn()) ? mv : NAN;
     }
 
     void RoofControl::wiringReadings(Board::WiringInputs &in) const
@@ -112,7 +132,7 @@ namespace SQM
         const uint8_t sensePins[2] = {pins.currentR, pins.currentL};
         for (size_t side = 0; side < 2; ++side)
         {
-            const float mv = averagePinMillivolts(sensePins[side]);
+            const float mv = senseMillivolts(sensePins[side], RoofIo::CURRENT_SAMPLES);
             in.currentMillivolts[side] = mv;
             in.currentAmps[side] = Board::scaledSenseAmps(
                 mv,

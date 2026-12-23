@@ -9,7 +9,12 @@
 #if ROOFROOF_S3ETH
 #include <driver/gpio.h>
 #include <driver/spi_master.h>
+#include <cstdarg>
+#include <esp_log.h>
 #include <esp_mac.h>
+
+#include "BenchMode.h"
+#include "W5500Spi.h"
 #endif
 
 #include "BuildTarget.h"
@@ -83,6 +88,27 @@ namespace SQM
 #if ROOFROOF_S3ETH
             constexpr const char *CHIP_NAME = "W5500";
             constexpr int W5500_SPI_MHZ = 20;
+            constexpr uint32_t W5500_POLL_MS = 10;
+
+            // Frames through the driver both ways (diagnostics).
+            std::atomic<uint32_t> txFrames{0};
+            std::atomic<uint32_t> txFailed{0};
+            std::atomic<uint32_t> rxFrames{0};
+            esp_err_t (*driverTransmit)(esp_eth_mac_t *, uint8_t *, uint32_t) = nullptr;
+
+            esp_err_t countedTransmit(esp_eth_mac_t *mac, uint8_t *buf, uint32_t length)
+            {
+                const esp_err_t ret = driverTransmit(mac, buf, length);
+                (ret == ESP_OK ? txFrames : txFailed).fetch_add(1);
+                return ret;
+            }
+
+            // As the netif glue's own input (esp_eth_netif_glue.c), counted.
+            esp_err_t countedInput(esp_eth_handle_t, uint8_t *buffer, uint32_t length, void *priv)
+            {
+                rxFrames.fetch_add(1);
+                return esp_netif_receive(static_cast<esp_netif_t *>(priv), buffer, length, nullptr);
+            }
 
             // The W5500 on SPI2 (MOSI 11, MISO 12, SCLK 13, CS 14, INT 10, RST 9).
             bool newDriver(esp_eth_mac_t *&mac, esp_eth_phy_t *&phy)
@@ -99,7 +125,7 @@ namespace SQM
                 const esp_err_t isr = gpio_install_isr_service(0);
                 if (isr != ESP_OK && isr != ESP_ERR_INVALID_STATE)
                     return false;
-                static spi_device_interface_config_t device = {};
+                spi_device_interface_config_t device = {};
                 device.mode = 0;
                 device.clock_speed_hz = W5500_SPI_MHZ * 1000 * 1000;
                 // As Arduino's ETH class sets it for the W5500 (Waveshare's examples): SCLK 13 and
@@ -108,16 +134,47 @@ namespace SQM
                 device.spics_io_num = Board::W5500_CS;
                 device.queue_size = 20;
                 eth_w5500_config_t w5500 = ETH_W5500_DEFAULT_CONFIG(SPI2_HOST, &device);
-                w5500.int_gpio_num = Board::W5500_INT;
+                // Polled every 10 ms rather than on INT (GPIO10): bench finding, no frame
+                // got through with the interrupt (spec 054 bench notes).
+                w5500.int_gpio_num = -1;
+                w5500.poll_period_ms = W5500_POLL_MS;
+                w5500.custom_spi_driver = W5500Spi::hooks(SPI2_HOST, device);
                 eth_mac_config_t macConfig = ETH_MAC_DEFAULT_CONFIG();
                 eth_phy_config_t phyConfig = ETH_PHY_DEFAULT_CONFIG();
                 phyConfig.reset_gpio_num = Board::W5500_RST;
                 mac = esp_eth_mac_new_w5500(&w5500, &macConfig);
                 phy = esp_eth_phy_new_w5500(&phyConfig);
-                return mac != nullptr && phy != nullptr;
+                if (mac == nullptr || phy == nullptr)
+                    return false;
+                driverTransmit = mac->transmit;
+                mac->transmit = countedTransmit;
+                return true;
             }
 
             // The W5500 has no MAC address of its own: the chip's Ethernet one (eFuse).
+            // Bench bring-up: the driver's own log lines go to the USB console with ours.
+            int benchLog(const char *format, va_list args)
+            {
+                char line[160];
+                const int n = vsnprintf(line, sizeof(line), format, args);
+                Serial.print(line);
+                return n;
+            }
+
+            void benchLogLevels()
+            {
+                if (!Bench::BUILD)
+                    return;
+                esp_log_set_vprintf(benchLog);
+                for (const char *tag : {"w5500.mac", "w5500.phy", "esp_eth", "esp_eth.netif.netif_glue", "esp_netif_lwip"})
+                    esp_log_level_set(tag, ESP_LOG_INFO);
+            }
+
+            void countInput()
+            {
+                esp_eth_update_input_path(handle, countedInput, netif);
+            }
+
             bool setMac()
             {
                 uint8_t address[6] = {};
@@ -147,12 +204,19 @@ namespace SQM
             {
                 return true; // the EMAC uses the chip's Ethernet MAC address itself
             }
+
+            void countInput()
+            {
+            }
 #endif
 
             bool install(const Config &config)
             {
                 esp_eth_mac_t *mac = nullptr;
                 esp_eth_phy_t *phy = nullptr;
+#if ROOFROOF_S3ETH
+                benchLogLevels();
+#endif
                 if (!newDriver(mac, phy))
                     return false;
                 esp_eth_config_t ethConfig = ETH_DEFAULT_CONFIG(mac, phy);
@@ -162,6 +226,7 @@ namespace SQM
                 netif = esp_netif_new(&netifConfig);
                 if (netif == nullptr || esp_netif_attach(netif, esp_eth_new_netif_glue(handle)) != ESP_OK)
                     return false;
+                countInput();
                 esp_netif_set_hostname(netif, config.wifi.hostname.c_str());
                 esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, onEthEvent, nullptr);
                 esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, onIpEvent, nullptr);
@@ -266,6 +331,69 @@ namespace SQM
             }
             return addresses;
         }
+
+#if ROOFROOF_S3ETH
+        namespace
+        {
+            constexpr uint32_t W5500_COMMON = 0;
+            constexpr uint32_t W5500_SOCKET0 = 1;
+            constexpr uint32_t DIAG_PERIOD_MS = 5000;
+
+            constexpr uint32_t w5500Address(uint32_t offset, uint32_t block)
+            {
+                return offset << 16 | block << 3;
+            }
+
+            uint32_t w5500Read(uint32_t offset, uint32_t block, uint32_t len)
+            {
+                uint8_t bytes[4] = {};
+                if (!W5500Spi::readRegister(w5500Address(offset, block), bytes, len))
+                    return 0xFFFFFFFF;
+                uint32_t value = 0;
+                for (uint32_t i = 0; i < len; ++i)
+                    value = value << 8 | bytes[i];
+                return value;
+            }
+        } // namespace
+
+        void benchDiagnostics(uint32_t nowMs)
+        {
+            // Bench builds only (spec 054 bench bring-up): the W5500's state every 5 s.
+            static uint32_t lastMs = 0;
+            if (!Bench::BUILD || !isPresent || nowMs - lastMs < DIAG_PERIOD_MS)
+                return;
+            lastMs = nowMs;
+            esp_netif_dhcp_status_t dhcp = ESP_NETIF_DHCP_INIT;
+            if (netif != nullptr)
+                esp_netif_dhcpc_get_status(netif, &dhcp);
+            const W5500Spi::Counters spi = W5500Spi::counters();
+            Logger::info(
+                TAG,
+                "W5500 diag: link %d addr %d dhcpc %d | tx %u (failed %u) rx %u | spi r %u w %u err %u | VERSIONR %02X PHYCFGR %02X "
+                "S0 MR %02X SR %02X IR %02X SIMR %02X TX_FSR %u RX_RSR %u",
+                link.load() ? 1 : 0,
+                addressed.load() ? 1 : 0,
+                static_cast<int>(dhcp),
+                static_cast<unsigned>(txFrames.load()),
+                static_cast<unsigned>(txFailed.load()),
+                static_cast<unsigned>(rxFrames.load()),
+                static_cast<unsigned>(spi.reads),
+                static_cast<unsigned>(spi.writes),
+                static_cast<unsigned>(spi.errors),
+                static_cast<unsigned>(w5500Read(0x0039, W5500_COMMON, 1)),
+                static_cast<unsigned>(w5500Read(0x002E, W5500_COMMON, 1)),
+                static_cast<unsigned>(w5500Read(0x0000, W5500_SOCKET0, 1)),
+                static_cast<unsigned>(w5500Read(0x0003, W5500_SOCKET0, 1)),
+                static_cast<unsigned>(w5500Read(0x0002, W5500_SOCKET0, 1)),
+                static_cast<unsigned>(w5500Read(0x0018, W5500_COMMON, 1)),
+                static_cast<unsigned>(w5500Read(0x0020, W5500_SOCKET0, 2)),
+                static_cast<unsigned>(w5500Read(0x0026, W5500_SOCKET0, 2)));
+        }
+#else
+        void benchDiagnostics(uint32_t)
+        {
+        }
+#endif
 
         std::string macText()
         {

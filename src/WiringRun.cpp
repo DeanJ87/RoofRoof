@@ -43,6 +43,7 @@ namespace SQM
                 if (EthernetLink::present())
                 {
                     e.mode = Board::EthernetFacts::Mode::Running;
+                    e.w5500 = BuildTarget::S3ETH;
                     e.started = EthernetLink::started();
                     e.phyFound = e.started;
                     e.link = EthernetLink::linkUp();

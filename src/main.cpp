@@ -553,6 +553,7 @@ void loop()
     wifiManager->setRetryPaused(webServer->isWifiConnectPending());
     wifiManager->handle();
     NetState::tick();  // spec 038: how long the network has been up
+    EthernetLink::benchDiagnostics(millis()); // spec 054 bring-up: bench builds on the S3 only
     startWhenOnline(); // spec 023
 
     // Joined a network from the setup hotspot: restart so time, MQTT, Alpaca

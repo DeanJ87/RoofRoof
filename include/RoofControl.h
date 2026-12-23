@@ -319,6 +319,10 @@ namespace SQM
 
         // Set in begin(), read-only after (spec 023).
         Board::PinMap pins;
+        // Spec 054: the pins on ADC2 (the S3's current sense), unreadable while the Wi-Fi radio is on.
+        uint64_t adc2Pins = 0;
+        // A current-sense input's millivolts, NaN when ADC2 can't be read now.
+        float senseMillivolts(uint8_t pin, uint8_t samples) const;
         bool pinsValid = true;
         std::string pinsReason;
 

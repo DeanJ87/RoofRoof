@@ -1,6 +1,7 @@
 #include "RoofControl.h"
 
 #include <Arduino.h>
+#include <cmath>
 #include <cstring>
 
 #include "CloseSequence.h"
@@ -330,7 +331,20 @@ namespace SQM
     void RoofControl::applyOutput()
     {
         const Roof::Output out = controller.output();
-        if (MotorDriver::apply(Driver::outputsFor(out.command, out.duty)) != MotorDriver::ApplyResult::HeldWatchdog)
+        const MotorDriver::ApplyResult applied = MotorDriver::apply(Driver::outputsFor(out.command, out.duty));
+        if (applied == MotorDriver::ApplyResult::HeldSupply)
+        {
+            // Spec 054: the logic wants to switch on with the supply below its
+            // minimum or unreadable (its own refusal should have come first):
+            // latched as the low-supply fault, never driven.
+            const float measured = std::isfinite(supplyVolts) ? supplyVolts : 0.0f;
+            RoofIo::FaultRecord record;
+            record.fault = Roof::Fault{Roof::FaultKind::SupplyLow, measured, settings.roof.minSupplyVolts};
+            record.cause = RoofIo::FaultCause::Logic;
+            latchExternal(record);
+            return;
+        }
+        if (applied != MotorDriver::ApplyResult::HeldWatchdog)
             return;
         // The logic wants the driver on but the watchdog has stopped: latch it
         // as a fault (watchdogStopped) rather than hold EN low silently.

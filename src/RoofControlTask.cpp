@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <cmath>
 #include <esp_task_wdt.h>
 
 #include "Logger.h"
@@ -142,17 +143,15 @@ namespace SQM
         in.readings.supplyVolts = Board::scaledSupplyVolts(pinMillivolts(pins.supply), now.analog);
         in.readings.motorAmps = NAN; // "no reading" while current sense is off (spec 002 contract)
         if (now.roof.currentSenseEnabled)
-            in.readings.motorAmps = RoofIo::largerAmps(
-                Board::scaledSenseAmps(
-                    pinMillivolts(pins.currentR, RoofIo::CURRENT_SAMPLES),
-                    now.analog.currentR,
-                    now.analog.currentRTrim,
-                    now.roof.currentAmpsPerVolt),
-                Board::scaledSenseAmps(
-                    pinMillivolts(pins.currentL, RoofIo::CURRENT_SAMPLES),
-                    now.analog.currentL,
-                    now.analog.currentLTrim,
-                    now.roof.currentAmpsPerVolt));
+        {
+            const float rightMv = senseMillivolts(pins.currentR, RoofIo::CURRENT_SAMPLES);
+            const float leftMv = senseMillivolts(pins.currentL, RoofIo::CURRENT_SAMPLES);
+            // Spec 054: a side ADC2 can't read now makes the current unreadable, not the other side's.
+            if (!std::isnan(rightMv) && !std::isnan(leftMv))
+                in.readings.motorAmps = RoofIo::largerAmps(
+                    Board::scaledSenseAmps(rightMv, now.analog.currentR, now.analog.currentRTrim, now.roof.currentAmpsPerVolt),
+                    Board::scaledSenseAmps(leftMv, now.analog.currentL, now.analog.currentLTrim, now.roof.currentAmpsPerVolt));
+        }
         park1Reading.store(static_cast<uint8_t>(park1.update(levelLow(pins.parkA), nowMs)));
         park2Reading.store(static_cast<uint8_t>(park2.update(levelLow(pins.parkB), nowMs)));
         return in;
@@ -180,6 +179,8 @@ namespace SQM
         if (beatAge > maxBeatAgeMs)
             maxBeatAgeMs = beatAge;
         supplyVolts = in.readings.supplyVolts;
+        // Spec 054: nothing is switched on from off while the supply reads below its minimum.
+        MotorDriver::supplyReading(Driver::supplyAllowsDrive(supplyVolts, settings.roof.minSupplyVolts));
         // Read under the output applied since the last step: scaled back by its duty.
         Roof::Readings readings = in.readings;
         readings.motorAmps =
