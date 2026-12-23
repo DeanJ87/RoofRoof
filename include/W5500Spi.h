@@ -1,9 +1,10 @@
 #pragma once
 
 // The ESP32-S3-ETH's W5500 SPI access for ESP-IDF's W5500 driver (spec 054):
-// the same frames as the driver's own SPI code, through hooks
-// (eth_spi_custom_driver_config_t), so the firmware can count transfers and
-// read the chip's socket registers for diagnostics under the same lock.
+// the same frames as the driver's own SPI code, through its hooks
+// (eth_spi_custom_driver_config_t). A frame lwIP placed in PSRAM is copied
+// into internal DMA-capable memory before the SPI DMA sends it, and the
+// transfers are counted.
 
 #include "BuildTarget.h"
 
@@ -27,12 +28,6 @@ namespace SQM
             uint32_t bounced = 0; // writes copied out of PSRAM first
         };
         Counters counters();
-
-        // One W5500 register block read (address as the driver's W5500_MAKE_MAP:
-        // offset << 16 | block << 3). False before the driver installed the device.
-        bool readRegister(uint32_t address, uint8_t *data, uint32_t len);
-        // One register byte (bench diagnostics).
-        bool writeRegister(uint32_t address, uint8_t value);
     } // namespace W5500Spi
 } // namespace SQM
 #endif

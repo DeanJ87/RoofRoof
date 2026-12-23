@@ -15,8 +15,6 @@ namespace SQM
         namespace
         {
             constexpr uint32_t LOCK_TIMEOUT_MS = 50;
-            constexpr uint32_t ADDR_OFFSET = 16; // W5500_ADDR_OFFSET
-            constexpr uint32_t RWB_OFFSET = 2;   // W5500_RWB_OFFSET
 
             struct Context
             {
@@ -137,31 +135,6 @@ namespace SQM
             return c;
         }
 
-        bool readRegister(uint32_t address, uint8_t *data, uint32_t len)
-        {
-            if (context.handle == nullptr)
-                return false;
-            uint8_t chunk[4];
-            for (uint32_t done = 0; done < len; done += sizeof(chunk))
-            {
-                // Four bytes at a time (into the transaction itself), so `data` may be anywhere.
-                const uint32_t part = len - done < sizeof(chunk) ? len - done : sizeof(chunk);
-                const uint32_t at = address + (done << ADDR_OFFSET);
-                if (read(&context, at >> ADDR_OFFSET, (at & 0xFFFF) | (0u << RWB_OFFSET), chunk, part) != ESP_OK)
-                    return false;
-                memcpy(data + done, chunk, part);
-            }
-            return true;
-        }
-
-        bool writeRegister(uint32_t address, uint8_t value)
-        {
-            if (context.handle == nullptr)
-                return false;
-            static uint8_t one; // internal memory, set under no lock: bench diagnostics only
-            one = value;
-            return write(&context, address >> ADDR_OFFSET, (address & 0xFFFF) | (1u << RWB_OFFSET), &one, 1) == ESP_OK;
-        }
     } // namespace W5500Spi
 } // namespace SQM
 #endif
