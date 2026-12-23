@@ -31,14 +31,14 @@ namespace SQM
 
             void writeBoards(JsonArray out)
             {
-                for (Board::BoardId board : {Board::BoardId::Esp32Devkit, Board::BoardId::Wt32Eth01})
+                for (Board::BoardId board : {Board::BoardId::Esp32Devkit, Board::BoardId::Wt32Eth01, Board::BoardId::Esp32S3Eth})
                 {
-                    const Board::Facts facts = Board::facts(board, false);
+                    const Board::Facts facts = Board::facts(board, false, Board::boardChip(board));
                     JsonObject item = out.createNestedObject();
                     item["board"] = Board::boardName(board);
                     JsonArray ethernet = item.createNestedArray("ethernet");
                     JsonArray header = item.createNestedArray("header");
-                    for (unsigned pin = 0; pin < 40; ++pin)
+                    for (unsigned pin = 0; pin < 49; ++pin)
                     {
                         if (Board::Facts::has(facts.ethernet, pin))
                             ethernet.add(pin);
@@ -74,7 +74,8 @@ namespace SQM
             bool analogValid = true;
             writeAnalogIssues(out.createNestedArray("analogIssues"), view.analog, view.gates, analogValid);
             JsonArray analogPresets = out.createNestedArray("analogPresets");
-            for (Board::AnalogPreset preset : {Board::AnalogPreset::DevkitBench, Board::AnalogPreset::Wt32CarrierV11})
+            for (Board::AnalogPreset preset :
+                 {Board::AnalogPreset::DevkitBench, Board::AnalogPreset::Wt32CarrierV11, Board::AnalogPreset::S3EthCarrierV2})
                 writeAnalog(analogPresets.createNestedObject(), Board::analogPreset(preset));
             out["board"] = Board::boardName(view.board);
             // FR-034: with no board chosen, what the boot probe found (null: it couldn't run).
@@ -83,7 +84,7 @@ namespace SQM
             else
                 out["detected"] = nullptr;
             JsonArray presets = out.createNestedArray("presets");
-            for (Board::Preset preset : {Board::Preset::Devkit, Board::Preset::Wt32CarrierV1})
+            for (Board::Preset preset : {Board::Preset::Devkit, Board::Preset::Wt32CarrierV1, Board::Preset::S3EthCarrierV2})
                 write(presets.createNestedObject(), Board::presetMap(preset));
             writeBoards(out.createNestedArray("boards"));
         }
@@ -227,7 +228,7 @@ namespace SQM
                 Board::AnalogPreset preset = Board::AnalogPreset::Custom;
                 const char *name = in["preset"].is<const char *>() ? in["preset"].as<const char *>() : "";
                 if (!Board::parseAnalogPreset(name, preset))
-                    return setError(error, "Analog: preset must be devkit-bench, wt32-carrier-v1.1 or custom");
+                    return setError(error, "Analog: preset must be devkit-bench, wt32-carrier-v1.1, s3eth-carrier-v2 or custom");
                 // A named preset sets every value first; values sent with it are applied on top.
                 if (Board::isNamed(preset))
                     a = Board::analogPreset(preset);
@@ -259,7 +260,7 @@ namespace SQM
                 Board::Preset preset = Board::Preset::Custom;
                 const char *name = in["preset"].is<const char *>() ? in["preset"].as<const char *>() : "";
                 if (!Board::parsePreset(name, preset))
-                    return setError(error, "Pins: preset must be devkit, wt32-carrier-v1, custom or unset");
+                    return setError(error, "Pins: preset must be devkit, wt32-carrier-v1, s3eth-carrier-v2, custom or unset");
                 if (Board::isNamed(preset))
                 {
                     // The pull-ups aren't part of a preset: they stay.
@@ -275,7 +276,7 @@ namespace SQM
             {
                 const char *name = in["board"].is<const char *>() ? in["board"].as<const char *>() : "";
                 if (!Board::parseBoard(name, map.board))
-                    return setError(error, "Pins: board must be esp32-devkit or wt32-eth01");
+                    return setError(error, "Pins: board must be esp32-devkit, wt32-eth01 or esp32-s3-eth");
             }
             for (size_t i = 0; i < Board::FUNCTION_COUNT; ++i)
             {

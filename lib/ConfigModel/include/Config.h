@@ -550,7 +550,8 @@ namespace SQM
         // a divider or trim is checked against them, so it can't defeat one.
         Board::AnalogGates analogGates() const;
         // `requireWt32`: the device has seen a LAN8720, so only the WT32-ETH01 board is allowed.
-        bool validatePins(bool psram, std::string *error = nullptr, bool requireWt32 = false) const;
+        // `chip`: the chip this firmware runs on (a board for another is refused, spec 054).
+        bool validatePins(bool psram, std::string *error = nullptr, bool requireWt32 = false, Board::Chip chip = Board::Chip::Esp32) const;
         // validate() plus the rules a change from the UI/API also meets (host and
         // URL forms, Pushover key format): what a change synced from SQMeter must pass (spec 020).
         bool validateChange(std::string *error = nullptr) const;

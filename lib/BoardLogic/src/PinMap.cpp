@@ -6,9 +6,9 @@ namespace SQM
     {
         namespace
         {
-            constexpr const char *PRESET_NAMES[] = {"devkit", "wt32-carrier-v1", "custom", "unset"};
-            constexpr size_t PRESET_COUNT = 4;
-            constexpr const char *BOARD_NAMES[] = {"esp32-devkit", "wt32-eth01"};
+            constexpr const char *PRESET_NAMES[] = {"devkit", "wt32-carrier-v1", "custom", "unset", "s3eth-carrier-v2"};
+            constexpr size_t PRESET_COUNT = 5;
+            constexpr const char *BOARD_NAMES[] = {"esp32-devkit", "wt32-eth01", "esp32-s3-eth"};
             constexpr const char *FUNCTION_NAMES[] = {"rpwm", "lpwm", "enable", "currentR", "currentL", "supply", "hall", "parkA", "parkB"};
             constexpr const char *FUNCTION_LABELS[] = {
                 "RPWM", "LPWM", "EN", "R_IS", "L_IS", "Supply sense", "Hall sensor", "Park switch A", "Park switch B"};
@@ -54,6 +54,61 @@ namespace SQM
             constexpr uint64_t WT32_ETHERNET = gpioBit(0) | gpioBit(16) | gpioBit(18) | gpioBit(19) | gpioRange(21, 23) | gpioRange(25, 27);
             constexpr uint64_t WT32_HEADER = gpioBit(2) | gpioBit(4) | gpioBit(5) | gpioBit(12) | gpioBit(14) | gpioBit(15) | gpioBit(17) |
                                              gpioBit(32) | gpioBit(33) | gpioBit(35) | gpioBit(36) | gpioBit(39);
+
+            // ESP32-S3 (datasheet) and the Waveshare ESP32-S3-ETH (schematic, spec 054): 26-32 the
+            // flash, 33-37 the S3R8's octal PSRAM, 19/20 USB, 43/44 UART0, 9-14 the W5500, 4-7 the
+            // TF slot, 8 the camera power switch, 21 the module's RGB LED.
+            constexpr uint64_t S3_EXISTS = gpioRange(0, 21) | gpioRange(26, 48);
+            constexpr uint64_t S3_FLASH = gpioRange(26, 32);
+            constexpr uint64_t S3_PSRAM = gpioRange(33, 37);
+            constexpr uint64_t S3_UART0 = gpioBit(43) | gpioBit(44);
+            constexpr uint64_t S3_USB = gpioBit(19) | gpioBit(20);
+            constexpr uint64_t S3_ADC1 = gpioRange(1, 10);
+            constexpr uint64_t S3_ADC2 = gpioRange(11, 20);
+            constexpr uint64_t S3_STRAPS = gpioBit(0) | gpioBit(3) | gpioBit(45) | gpioBit(46);
+            constexpr uint64_t S3ETH_ETHERNET = gpioRange(9, 14);
+            constexpr uint64_t S3ETH_ON_BOARD = gpioRange(4, 8) | gpioBit(21);
+            constexpr uint64_t S3ETH_HEADER = gpioRange(0, 3) | gpioRange(15, 21) | gpioRange(33, 48);
+
+            void classicFacts(Facts &f)
+            {
+                f.exists = ESP32_EXISTS;
+                f.flash = ESP32_FLASH;
+                // On every board: this build can't tell a WROVER's PSRAM from free pins
+                // (psramFound() needs CONFIG_SPIRAM), so 16 and 17 are never a roof function.
+                f.psram = ESP32_PSRAM;
+                f.uart = ESP32_UART0;
+                f.inputOnly = ESP32_INPUT_ONLY;
+                f.adc1 = ESP32_ADC1;
+                f.straps = ESP32_STRAPS;
+                f.bootPulses = ESP32_BOOT_PULSES;
+                // The WT32-ETH01 probe's pins (GPIO0 clock, 16 power, 18 MDIO, 23 MDC) on every
+                // board: a new or unreadable device probes them before it knows its wiring.
+                f.probe = gpioBit(ETH_CLOCK) | gpioBit(ETH_POWER) | gpioBit(ETH_MDIO) | gpioBit(ETH_MDC);
+                if (f.board == BoardId::Wt32Eth01)
+                {
+                    f.ethernet = WT32_ETHERNET;
+                    f.header = WT32_HEADER;
+                }
+            }
+
+            // No WT32-ETH01 probe on the S3: it would drive GPIO16 (RPWM) and 18 (L_IS).
+            void s3EthFacts(Facts &f)
+            {
+                f.exists = S3_EXISTS;
+                f.flash = S3_FLASH;
+                f.psram = S3_PSRAM;
+                f.octalPsram = true;
+                f.uart = S3_UART0;
+                f.usb = S3_USB;
+                f.adc1 = S3_ADC1;
+                f.adc2 = S3_ADC2;
+                f.straps = S3_STRAPS;
+                f.strapsForbidden = S3_STRAPS;
+                f.ethernet = S3ETH_ETHERNET;
+                f.onBoard = S3ETH_ON_BOARD;
+                f.header = S3ETH_HEADER;
+            }
         } // namespace
 
         uint8_t PinMap::pin(Function function) const
@@ -83,6 +138,21 @@ namespace SQM
         {
             PinMap map; // the DevKit's
             map.preset = preset;
+            if (preset == Preset::S3EthCarrierV2)
+            {
+                // PINMAP.md of the carrier v2.0: 1.5 kOhm pull-ups on the park inputs (the internal ones stay on too).
+                map.board = BoardId::Esp32S3Eth;
+                map.rpwm = 16;
+                map.lpwm = 38;
+                map.enable = 17; // 10 kOhm pull-down at the buffer input, 15 kOhm on the IBT-2 side
+                map.currentR = 15; // ADC2: read only while the Wi-Fi radio is off
+                map.currentL = 18;
+                map.supply = 1;
+                map.hall = 2;
+                map.parkA = 39;
+                map.parkB = 40;
+                return map;
+            }
             if (preset != Preset::Wt32CarrierV1)
                 return map;
             map.board = BoardId::Wt32Eth01;
@@ -96,6 +166,11 @@ namespace SQM
             map.parkA = 33;
             map.parkB = 5;
             return map;
+        }
+
+        BoardId presetBoard(Preset preset)
+        {
+            return presetMap(preset).board;
         }
 
         const char *presetName(Preset preset)
@@ -117,12 +192,13 @@ namespace SQM
 
         const char *boardName(BoardId board)
         {
-            return board == BoardId::Wt32Eth01 ? BOARD_NAMES[1] : BOARD_NAMES[0];
+            const auto index = static_cast<size_t>(board);
+            return index < BOARD_COUNT ? BOARD_NAMES[index] : BOARD_NAMES[0];
         }
 
         bool parseBoard(const std::string &name, BoardId &out)
         {
-            for (size_t i = 0; i < 2; ++i)
+            for (size_t i = 0; i < BOARD_COUNT; ++i)
                 if (name == BOARD_NAMES[i])
                 {
                     out = static_cast<BoardId>(i);
@@ -151,6 +227,8 @@ namespace SQM
                 return "ESP32 DevKit";
             case Preset::Wt32CarrierV1:
                 return "WT32-ETH01 + RoofRoof carrier v1";
+            case Preset::S3EthCarrierV2:
+                return "ESP32-S3-ETH + RoofRoof carrier v2.0";
             case Preset::Unset:
                 return "No board chosen";
             default:
@@ -160,32 +238,19 @@ namespace SQM
 
         const char *boardLabel(BoardId board)
         {
-            return board == BoardId::Wt32Eth01 ? "WT32-ETH01" : "ESP32 DevKit";
+            return board == BoardId::Wt32Eth01 ? "WT32-ETH01" : board == BoardId::Esp32S3Eth ? "Waveshare ESP32-S3-ETH" : "ESP32 DevKit";
         }
 
-        Facts facts(BoardId board, bool psram)
+        Facts facts(BoardId board, bool psram, Chip chip)
         {
+            (void)psram;
             Facts f;
             f.board = board;
-            f.exists = ESP32_EXISTS;
-            f.flash = ESP32_FLASH;
-            // On every board: this build can't tell a WROVER's PSRAM from free pins
-            // (psramFound() needs CONFIG_SPIRAM), so 16 and 17 are never a roof function.
-            (void)psram;
-            f.psram = ESP32_PSRAM;
-            f.uart = ESP32_UART0;
-            f.inputOnly = ESP32_INPUT_ONLY;
-            f.adc1 = ESP32_ADC1;
-            f.straps = ESP32_STRAPS;
-            f.bootPulses = ESP32_BOOT_PULSES;
-            // The WT32-ETH01 probe's pins (GPIO0 clock, 16 power, 18 MDIO, 23 MDC) on every
-            // board: a new or unreadable device probes them before it knows its wiring.
-            f.probe = gpioBit(ETH_CLOCK) | gpioBit(ETH_POWER) | gpioBit(ETH_MDIO) | gpioBit(ETH_MDC);
-            if (board == BoardId::Wt32Eth01)
-            {
-                f.ethernet = WT32_ETHERNET;
-                f.header = WT32_HEADER;
-            }
+            f.chip = chip;
+            if (boardChip(board) == Chip::Esp32S3)
+                s3EthFacts(f);
+            else
+                classicFacts(f);
             return f;
         }
     } // namespace Board

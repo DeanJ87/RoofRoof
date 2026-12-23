@@ -9,7 +9,7 @@ namespace SQM
     {
         namespace
         {
-            constexpr const char *ANALOG_PRESET_NAMES[] = {"devkit-bench", "wt32-carrier-v1.1", "custom"};
+            constexpr const char *ANALOG_PRESET_NAMES[] = {"devkit-bench", "wt32-carrier-v1.1", "custom", "s3eth-carrier-v2"};
 
             template <typename... Args> std::string format(const char *pattern, Args... args)
             {
@@ -188,18 +188,20 @@ namespace SQM
             a.preset = preset;
             if (preset == AnalogPreset::Wt32CarrierV11)
                 a.supplyTrim.offset = 0.3f; // the reverse-polarity diode before the supply divider
+            else if (preset == AnalogPreset::S3EthCarrierV2)
+                a.supplyTrim.offset = 0.4f; // its 1N5822 (0.35-0.45 V at the board's current): trim on the bench
             return a;
         }
 
         const char *analogPresetName(AnalogPreset preset)
         {
             const auto index = static_cast<size_t>(preset);
-            return index < 3 ? ANALOG_PRESET_NAMES[index] : "custom";
+            return index < ANALOG_PRESET_COUNT ? ANALOG_PRESET_NAMES[index] : "custom";
         }
 
         bool parseAnalogPreset(const std::string &name, AnalogPreset &out)
         {
-            for (size_t i = 0; i < 3; ++i)
+            for (size_t i = 0; i < ANALOG_PRESET_COUNT; ++i)
                 if (name == ANALOG_PRESET_NAMES[i])
                 {
                     out = static_cast<AnalogPreset>(i);

@@ -434,9 +434,9 @@ namespace SQM
 
     // Spec 023: not part of validateLoaded(), so stored pins that break a
     // rule still load; the device then holds every motor pin (src/PinSetup.cpp).
-    bool Config::validatePins(bool psram, std::string *error, bool requireWt32) const
+    bool Config::validatePins(bool psram, std::string *error, bool requireWt32, Board::Chip chip) const
     {
-        Board::Facts facts = Board::facts(pins.board, psram);
+        Board::Facts facts = Board::facts(pins.board, psram, chip);
         facts.requireWt32 = requireWt32 && pins.preset != Board::Preset::Unset;
         const Board::PinReport report = Board::check(pins, facts);
         const Board::Issue *first = report.firstError();

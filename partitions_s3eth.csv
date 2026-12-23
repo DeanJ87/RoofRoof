@@ -1,0 +1,10 @@
+# Waveshare ESP32-S3-ETH, 16 MB flash (spec 054, layout "s3e16").
+# nvs and otadata sit where the 4 MB layout has them. Two 4 MB app slots and
+# 1 MB of LittleFS; the last 7 MB are left unallocated for later use (a new
+# layout needs a USB flash: OTA can't rewrite the partition table).
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x5000,
+otadata,  data, ota,     0xe000,  0x2000,
+app0,     app,  ota_0,   0x10000, 0x400000,
+app1,     app,  ota_1,   0x410000,0x400000,
+spiffs,   data, spiffs,  0x810000,0x100000,

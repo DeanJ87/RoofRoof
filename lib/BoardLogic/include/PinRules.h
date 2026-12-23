@@ -31,12 +31,19 @@ namespace SQM
             EnStrap,        // EN on a strap or a pin driven during boot
             PresetMismatch, // a named preset's pins changed
             BoardDetected,  // a board other than the WT32-ETH01 where a LAN8720 answered
+            // ESP32-S3 (spec 054).
+            WrongChip, // a board for another chip than this firmware's
+            Usb,       // 19, 20: the native USB port
+            OnBoard,   // wired on the module (ESP32-S3-ETH: TF slot 4-7, camera power 8, RGB LED 21)
+            StrapS3,   // 0, 3, 45, 46
+            NotAdc1S3, // an analog input off GPIO1-10 (current sense may use ADC2)
             // Warnings.
             Strap0,
             Strap2,
             Strap5,
             Strap12,
             Strap15,
+            Adc2, // current sense on ADC2: no reading while the Wi-Fi radio is on (spec 054)
         };
 
         struct Issue

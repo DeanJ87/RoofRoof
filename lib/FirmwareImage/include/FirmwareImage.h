@@ -21,6 +21,11 @@ namespace SQM
         // Its app slot and LittleFS sizes, to recognise it at run time.
         constexpr uint32_t APP_SLOT_SIZE = 0x1C0000;
         constexpr uint32_t FS_SIZE = 0x70000;
+        // The Waveshare ESP32-S3-ETH's 16 MB layout (partitions_s3eth.csv, spec 054).
+        // An image carries its board's layout, so OTA refuses the other board's.
+        constexpr const char *LAYOUT_S3ETH = "s3e16";
+        constexpr uint32_t S3ETH_APP_SLOT_SIZE = 0x400000;
+        constexpr uint32_t S3ETH_FS_SIZE = 0x100000;
         // Any other partition table.
         constexpr const char *OTHER_LAYOUT = "other";
         // The marker's build field (spec 011): the standard firmware, or a
@@ -28,7 +33,7 @@ namespace SQM
         constexpr const char *BUILD = "standard";
         constexpr const char *BUILD_BENCH = "bench";
 
-        // "l2" for the running partition table, otherwise "other".
+        // "l2" or "s3e16" for the running partition table, otherwise "other".
         std::string layoutOf(uint32_t appSlotSize, uint32_t fsSize);
 
         constexpr size_t MAGIC_SIZE = 16;

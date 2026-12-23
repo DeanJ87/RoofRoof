@@ -3,6 +3,7 @@
 #include "Logger.h"
 #include "NetAddress.h"
 #include "NetState.h"
+#include "BuildTarget.h"
 #include "PinSetup.h"
 #include "PlatformGuard.h"
 #include "SaveTask.h"
@@ -217,7 +218,7 @@ namespace SQM
                 held = pinChangeHeld(live, next);
                 // A board that has shown its LAN8720 keeps a WT32-ETH01 map (only when the pins change).
                 const bool requireWt32 = next.pins != live.pins && PinSetup::wt32Evidence();
-                if (!held.empty() || !next.validatePins(PinSetup::psram(), &reason, requireWt32))
+                if (!held.empty() || !next.validatePins(PinSetup::psram(), &reason, requireWt32, BuildTarget::CHIP))
                     return false;
                 return stampTestBox(live, next, body, reason);
             });
