@@ -170,10 +170,56 @@ namespace SQM
                 return length > port + 1 && f[port] == 0 && f[port + 1] == 68;
             }
 
+            std::atomic<uint32_t> rxIpv4{0};
+            std::atomic<uint32_t> rxArp{0};
+            std::atomic<uint32_t> rxIpv6{0};
+            std::atomic<uint32_t> rxOtherType{0};
+            std::atomic<uint32_t> ipv4SourceSeen{0}; // any IPv4 source, for the probe's fallback target
+            std::atomic<uint32_t> groupDumps{0};
+            constexpr uint32_t GROUP_DUMPS = 10;
+
+            // Bench: a broadcast or multicast frame's addresses and, for IPv4, its IPs and UDP ports.
+            void describeFrame(const uint8_t *f, uint32_t length)
+            {
+                const unsigned type = static_cast<unsigned>(f[12] << 8 | f[13]);
+                char extra[80] = "";
+                if (type == 0x0800 && length >= 34)
+                {
+                    const uint32_t ihl = (f[14] & 0x0F) * 4u;
+                    const bool udp = f[23] == 17 && length >= 14 + ihl + 4;
+                    snprintf(extra, sizeof(extra), " %u.%u.%u.%u -> %u.%u.%u.%u proto %u ports %u -> %u", f[26], f[27], f[28], f[29], f[30],
+                             f[31], f[32], f[33], f[23], udp ? static_cast<unsigned>(f[14 + ihl] << 8 | f[15 + ihl]) : 0,
+                             udp ? static_cast<unsigned>(f[16 + ihl] << 8 | f[17 + ihl]) : 0);
+                }
+                Logger::info("Ethernet", "RX %u B dst %02X:%02X:%02X:%02X:%02X:%02X src %02X:%02X:%02X:%02X:%02X:%02X type %04X%s",
+                             static_cast<unsigned>(length), f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], type,
+                             extra);
+            }
+
+            void countType(const uint8_t *f, uint32_t length)
+            {
+                const unsigned type = static_cast<unsigned>(f[12] << 8 | f[13]);
+                if (type == 0x0800)
+                {
+                    rxIpv4.fetch_add(1);
+                    if (length >= 34 && ipv4SourceSeen.load() == 0 && f[26] != 0)
+                        ipv4SourceSeen = static_cast<uint32_t>(f[26]) << 24 | f[27] << 16 | f[28] << 8 | f[29];
+                }
+                else if (type == 0x0806)
+                    rxArp.fetch_add(1);
+                else if (type == 0x86DD)
+                    rxIpv6.fetch_add(1);
+                else
+                    rxOtherType.fetch_add(1);
+            }
+
             void classify(const uint8_t *f, uint32_t length)
             {
                 if (length < 14)
                     return;
+                countType(f, length);
+                if ((f[0] & 1) && groupDumps.fetch_add(1) < GROUP_DUMPS)
+                    describeFrame(f, length);
                 noteArp(f, length, ourMac);
                 bool broadcast = true;
                 for (int i = 0; i < 6; ++i)
@@ -527,9 +573,14 @@ namespace SQM
             if (netif != nullptr)
                 esp_netif_dhcpc_get_status(netif, &dhcp);
             const W5500Spi::Counters spi = W5500Spi::counters();
-            const uint32_t target = probeTarget.load();
+            uint32_t target = probeTarget.load();
+            const uint32_t seen = ipv4SourceSeen.load();
+            if (target == 0 && seen != 0)
+                target = (seen & 0xFFFFFF00u) | 1u; // no ARP sender yet: a.b.c.1 of an IPv4 source seen
             if (target != 0 && !addressed.load())
                 sendArpProbe(target);
+            Logger::info(TAG, "W5500 diag: rx types IPv4 %u ARP %u IPv6 %u other %u", static_cast<unsigned>(rxIpv4.load()),
+                         static_cast<unsigned>(rxArp.load()), static_cast<unsigned>(rxIpv6.load()), static_cast<unsigned>(rxOtherType.load()));
             Logger::info(TAG, "W5500 diag: ARP probes sent %u (for %u.%u.%u.%u), ARP replies to us %u", static_cast<unsigned>(probesSent.load()),
                          static_cast<unsigned>(target >> 24), static_cast<unsigned>(target >> 16 & 0xFF), static_cast<unsigned>(target >> 8 & 0xFF),
                          static_cast<unsigned>(target & 0xFF), static_cast<unsigned>(arpRepliesToUs.load()));
