@@ -15,10 +15,10 @@
 #include "EthernetLink.h"
 #include "NetState.h"
 #include "StatusLedDriver.h"
+#include "BootLog.h"
 #include "PinSetup.h"
 #include "RoofText.h"
 #include "Config.h"
-#include "FirmwareMarker.h"
 #include "FlashGuard.h"
 #include "HeapMap.h"
 #include "HeapReserve.h"
@@ -499,10 +499,7 @@ void setup()
     // A reset mid-move (brown-out, crash, watchdog) leaves the position unknown
     // between the magnets; the reason helps tell which (spec 010 FR-015).
     Logger::info("Main", "Reset reason: %s", resetReasonText(esp_reset_reason()));
-    Logger::info("Main", "ESP32 Chip: %s Rev %d", ESP.getChipModel(), ESP.getChipRevision());
-    Logger::info("Main", "Flash: %d bytes", ESP.getFlashChipSize());
-    // The image's own marker and the partition layout it runs on.
-    Logger::info("Main", "Firmware %s partitions %s", FirmwareMarker::fields(), FirmwareMarker::layout().c_str());
+    BootLog::chip();
     HeapTrace::mark("boot");
 
     setupWatchdog();
@@ -531,29 +528,7 @@ void setup()
     abort();
 #endif
     Logger::info("Main", "=== Setup complete ===");
-    if (EthernetLink::present())
-    {
-        // The wired board: its Ethernet interface (an address comes later, by DHCP).
-        Logger::info("Main", "Ethernet IP Address: %s", EthernetLink::hasAddress() ? EthernetLink::ipText().c_str() : "none yet");
-        Logger::info("Main", "Ethernet MAC Address: %s", EthernetLink::macText().c_str());
-    }
-    if (!NetState::ethernetOnly())
-    {
-        Logger::info("Main", "IP Address: %s", wifiManager->getIPAddress().c_str());
-        Logger::info("Main", "MAC Address: %s", wifiManager->getMACAddress().c_str());
-    }
-}
-
-// Spec 054: the roof's state on the carrier v2.0's status LED (S3 build only).
-void updateStatusLed()
-{
-    StatusLed::Inputs in;
-    in.pinsValid = PinSetup::valid();
-    in.state = roofControl.state();
-    in.faultLatched = in.state == Roof::State::Error;
-    in.held = closeOnUnsafe.standDown().seconds >= 0 || closeOnUnsafe.weatherHoldStatus().leftSeconds >= 0;
-    in.percent = config.ui.statusLedPercent;
-    StatusLedDriver::update(in, millis());
+    BootLog::addresses(wifiManager->getIPAddress(), wifiManager->getMACAddress());
 }
 
 void loop()
@@ -565,9 +540,15 @@ void loop()
 
     wifiManager->setRetryPaused(webServer->isWifiConnectPending());
     wifiManager->handle();
-    NetState::tick();  // spec 038: how long the network has been up
+    NetState::tick();                            // spec 038: how long the network has been up
     EthernetLink::logWhileUnaddressed(millis()); // spec 054: the S3's W5500
-    updateStatusLed();                           // spec 054: the carrier v2.0's RGB LED
+#if ROOFROOF_S3ETH                               // spec 054: the roof's state on the carrier v2.0's RGB LED
+    StatusLedDriver::update(
+        roofControl.state(),
+        closeOnUnsafe.standDown().seconds >= 0 || closeOnUnsafe.weatherHoldStatus().leftSeconds >= 0,
+        config.ui.statusLedPercent,
+        millis());
+#endif
     startWhenOnline(); // spec 023
 
     // Joined a network from the setup hotspot: restart so time, MQTT, Alpaca

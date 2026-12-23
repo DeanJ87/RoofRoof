@@ -365,8 +365,6 @@ namespace SQM
     // roof settings (errors only). Also what the roof applies, so stored values
     // that fail them (saved before a rule existed) refuse every move.
     bool analogUsable(const Board::AnalogConfig &analog, const RoofConfig &roof, std::string *error = nullptr);
-    // Spec 054: why current sense on ADC2 is refused outside the Ethernet only mode (Config::validatePins).
-    const char *adc2SenseText();
 
     // The daylight failsafe (spec 013): with the sun at or above
     // sunAltitudeDeg, alert (and with Close, close the roof as for unsafe
@@ -394,10 +392,7 @@ namespace SQM
     struct UiConfig
     {
         bool confirmOpenClose = false; // Open and Close ask first; Stop never does
-        // Spec 054: the carrier v2.0's RGB status LED, in percent of full drive
-        // (0 switches it off). Capped: a WS2812 at full drive is glaring in the dark.
-        uint8_t statusLedPercent = 10;
-        static constexpr uint8_t MAX_STATUS_LED_PERCENT = 15;
+        uint8_t statusLedPercent = 10; // spec 054: the S3 carrier's RGB LED, % of full drive (0 off, at most 15)
     };
 
     // The observing site, for the sun's altitude (spec 013; SQMeter's names,
@@ -556,8 +551,6 @@ namespace SQM
         // a divider or trim is checked against them, so it can't defeat one.
         Board::AnalogGates analogGates() const;
         // `requireWt32`: the device has seen a LAN8720, so only the WT32-ETH01 board is allowed.
-        // `chip`: the chip this firmware runs on (a board for another is refused, spec 054).
-        // Also refuses current sense on ADC2 pins outside the Ethernet only network mode.
         bool validatePins(bool psram, std::string *error = nullptr, bool requireWt32 = false, Board::Chip chip = Board::Chip::Esp32) const;
         // validate() plus the rules a change from the UI/API also meets (host and
         // URL forms, Pushover key format): what a change synced from SQMeter must pass (spec 020).

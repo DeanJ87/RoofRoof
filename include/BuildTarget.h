@@ -25,6 +25,8 @@
 #define SQM_LAYOUT_ID "l2"
 #endif
 
+#include <esp_heap_caps.h>
+
 #include "PinMap.h"
 
 namespace SQM
@@ -35,4 +37,10 @@ namespace SQM
         // The chip the pin rules check boards against.
         constexpr Board::Chip CHIP = S3ETH ? Board::Chip::Esp32S3 : Board::Chip::Esp32;
     } // namespace BuildTarget
+
+    // The heap the memory guards measure. On the ESP32-S3-ETH the byte-addressable
+    // heap includes its 8 MB of PSRAM, but mbedTLS, lwIP and every allocation under
+    // 4 KB use internal RAM, so a guard counting PSRAM would always pass: there it
+    // is internal RAM only. On the classic ESP32 it is the byte-addressable heap, as before.
+    constexpr uint32_t HEAP_CAPS = BuildTarget::S3ETH ? (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : MALLOC_CAP_8BIT;
 } // namespace SQM

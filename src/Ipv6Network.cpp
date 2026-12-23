@@ -1,5 +1,6 @@
 #include "Ipv6Network.h"
 
+#include "BuildTarget.h"
 #include "HeapGuard.h"
 #include "InboundGate.h"
 #include "Logger.h"
@@ -68,7 +69,7 @@ namespace SQM
                     // Spec 037: with almost no memory left, even the request's
                     // own bookkeeping can't be had: refuse the connection
                     // (the client retries) instead of failing inside the library.
-                    const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+                    const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
                     if (!HeapSafe::acceptFits(largest))
                     {
                         client->abort();

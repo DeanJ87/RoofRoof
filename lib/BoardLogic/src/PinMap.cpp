@@ -144,8 +144,8 @@ namespace SQM
                 map.board = BoardId::Esp32S3Eth;
                 map.rpwm = 16;
                 map.lpwm = 38;
-                map.enable = 17; // 10 kOhm pull-down at the buffer input, 15 kOhm on the IBT-2 side
-                map.currentR = 15; // ADC2: read only while the Wi-Fi radio is off
+                map.enable = 17;   // 10 kOhm pull-down at the buffer input, 15 kOhm on the IBT-2 side
+                map.currentR = 15; // ADC2: read only while the WiFi radio is off
                 map.currentL = 18;
                 map.supply = 1;
                 map.hall = 2;

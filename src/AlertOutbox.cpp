@@ -5,6 +5,7 @@
 #include <ctime>
 #include <esp_heap_caps.h>
 
+#include "BuildTarget.h"
 #include "NetworkReturn.h"
 #include "DeviceCore.h"
 #include "HeapGuard.h"
@@ -104,7 +105,7 @@ namespace SQM
             return;
         // Spec 035: a send on a heap too short for it would abort the device
         // (no exceptions); the alert waits for the next step instead.
-        const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
         const bool fits = HeapSafe::alertFits(largest, ESP.getFreeHeap());
         if (fits != memoryFits)
         {

@@ -43,7 +43,7 @@ namespace SQM
             Strap5,
             Strap12,
             Strap15,
-            Adc2, // current sense on ADC2: no reading while the Wi-Fi radio is on (spec 054)
+            Adc2, // current sense on ADC2: no reading while the WiFi radio is on (spec 054)
         };
 
         struct Issue

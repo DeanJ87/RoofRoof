@@ -1,4 +1,5 @@
 #include "BenchMode.h"
+#include "BuildTarget.h"
 #include "Diagnostics.h"
 #include "Logger.h"
 #include "ResetReason.h"
@@ -128,7 +129,7 @@ namespace SQM
         s.maxPassMs = diagnostics->maxPassMs();
         s.freeHeap = ESP.getFreeHeap();
         s.minFreeHeap = ESP.getMinFreeHeap();
-        s.largestBlock = static_cast<int64_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        s.largestBlock = static_cast<int64_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
         s.stackControl = roof->stackFreeBytes();
         s.stackLoop = loopTaskHandle != nullptr ? static_cast<int64_t>(uxTaskGetStackHighWaterMark(loopTaskHandle)) : Diag::UNKNOWN;
         static TaskHandle_t network = xTaskGetHandle("async_tcp"); // looked up once (it walks the task lists)

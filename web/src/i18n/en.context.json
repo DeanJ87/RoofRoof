@@ -834,7 +834,7 @@
   "pins.open": "Settings -> Roof, System and the setup wizard: a button that opens the Pins page; label, max 32 chars.",
   "pins.preset.custom": "Pins page and setup wizard: choice card title, every pin chosen by the person; label, max 32 chars.",
   "pins.preset.devkit": "Pins page and setup wizard: choice card title for the ESP32 DevKit preset; label, max 32 chars. Keep the product name.",
-  "pins.preset.s3eth": "Pins page and setup wizard: choice card title for the ESP32-S3-ETH on RoofRoof's carrier board v2; label, max 40 chars. Keep the product names.",
+  "pins.preset.s3eth": "Pins page and setup wizard: choice card title for the ESP32-S3-ETH on RoofRoof's carrier board v2; label, max 32 chars. Keep the product names.",
   "pins.preset.unset": "Pins page, Settings and System: the preset of a new device with no board chosen; a value, label, max 32 chars.",
   "pins.preset.wt32": "Pins page and setup wizard: choice card title for the WT32-ETH01 on RoofRoof's carrier board; label, max 32 chars. Keep the product names.",
   "pins.presetDetail.custom": "Pins page and setup wizard: choice card detail; one sentence, max 90 chars.",

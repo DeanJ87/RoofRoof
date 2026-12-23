@@ -118,7 +118,9 @@ namespace SQM
                 bus.quadhd_io_num = -1;
                 if (spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO) != ESP_OK)
                     return false;
-                // The driver's INT handler needs the GPIO ISR service (already installed is fine).
+                // The driver's INT handler (ESP-IDF's, in IRAM) needs the GPIO ISR service (already
+                // installed is fine). Flags 0, not an IRAM interrupt: masked while the flash cache is
+                // off, so never run from flash (tools/firmware/test_isr_audit.py).
                 const esp_err_t isr = gpio_install_isr_service(0);
                 if (isr != ESP_OK && isr != ESP_ERR_INVALID_STATE)
                     return false;
@@ -183,9 +185,7 @@ namespace SQM
                 return true; // the EMAC uses the chip's Ethernet MAC address itself
             }
 
-            void countInput()
-            {
-            }
+            void countInput() {}
 #endif
 
             bool install(const Config &config)
@@ -327,9 +327,7 @@ namespace SQM
                 static_cast<unsigned>(spi.errors));
         }
 #else
-        void logWhileUnaddressed(uint32_t)
-        {
-        }
+        void logWhileUnaddressed(uint32_t) {}
 #endif
 
         std::string macText()

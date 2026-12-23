@@ -9,31 +9,9 @@ namespace SQM
         namespace
         {
             constexpr const char *CODE_NAMES[] = {
-                "missing",
-                "flash",
-                "psram",
-                "uart",
-                "ethernet",
-                "probe",
-                "header",
-                "inputOnly",
-                "notAdc1",
-                "noPullup",
-                "shared",
-                "enStrap",
-                "presetMismatch",
-                "boardDetected",
-                "wrongChip",
-                "usb",
-                "onBoard",
-                "strapS3",
-                "notAdc1S3",
-                "strap0",
-                "strap2",
-                "strap5",
-                "strap12",
-                "strap15",
-                "adc2"};
+                "missing",   "flash",  "psram",   "uart",           "ethernet",      "probe",     "header", "inputOnly", "notAdc1",
+                "noPullup",  "shared", "enStrap", "presetMismatch", "boardDetected", "wrongChip", "usb",    "onBoard",   "strapS3",
+                "notAdc1S3", "strap0", "strap2",  "strap5",         "strap12",       "strap15",   "adc2"};
 
             bool isOutput(Function function)
             {
@@ -103,6 +81,12 @@ namespace SQM
                 return true;
             }
 
+            // An analog function's pin is on ADC1, or current sense on the S3's ADC2 (spec 054).
+            bool analogPinReadable(const Facts &f, Function function, uint8_t pin)
+            {
+                return Facts::has(f.adc1, pin) || (isCurrent(function) && Facts::has(f.adc2, pin));
+            }
+
             // What the function needs of the pin.
             bool roleError(const Facts &f, const PinMap &map, Function function, uint8_t pin, IssueCode &code)
             {
@@ -112,7 +96,7 @@ namespace SQM
                     code = IssueCode::InputOnly;
                 else if (function == Function::Enable && Facts::has(enForbidden(f), pin))
                     code = IssueCode::EnStrap;
-                else if (isAnalog(function) && !Facts::has(f.adc1, pin) && !(isCurrent(function) && Facts::has(f.adc2, pin)))
+                else if (isAnalog(function) && !analogPinReadable(f, function, pin))
                     code = f.chip == Chip::Esp32S3 ? IssueCode::NotAdc1S3 : IssueCode::NotAdc1;
                 else if (isPark(function) && !externalPullup && Facts::has(f.inputOnly, pin))
                     code = IssueCode::NoPullup;
@@ -134,7 +118,7 @@ namespace SQM
             }
 
             // Current sense on ADC2 (the S3's only free analog pins after ADC1's
-            // three): allowed, but it reads nothing while Wi-Fi runs (spec 054).
+            // three): allowed, but it reads nothing while WiFi runs (spec 054).
             bool adc2Warning(const Facts &f, Function function, uint8_t pin, IssueCode &code)
             {
                 if (!isCurrent(function) || Facts::has(f.adc1, pin) || !Facts::has(f.adc2, pin))
@@ -230,7 +214,8 @@ namespace SQM
             // Every preset's motor pins and the saved ones: an input with no
             // pull is a pin's state after reset, so it can't drive anything.
             // Never a pin the chip or the board needs (research R5).
-            const PinMap candidates[] = {map, presetMap(Preset::Devkit), presetMap(Preset::Wt32CarrierV1), presetMap(Preset::S3EthCarrierV2)};
+            const PinMap candidates[] = {
+                map, presetMap(Preset::Devkit), presetMap(Preset::Wt32CarrierV1), presetMap(Preset::S3EthCarrierV2)};
             for (const PinMap &candidate : candidates)
                 for (Function function : {Function::Rpwm, Function::Lpwm, Function::Enable})
                 {

@@ -436,7 +436,7 @@ namespace SQM
             a.take("stopHoldMinutes", c.stopHoldMinutes); // spec 044
             root.child("ui").take("confirmOpenClose", cfg.ui.confirmOpenClose);
             root.child("ui").take("statusLedPercent", cfg.ui.statusLedPercent); // spec 054
-            return applyAutoCloseChoices(a, c, error); // notStarted, personStopLapse (spec 044)
+            return applyAutoCloseChoices(a, c, error);                          // notStarted, personStopLapse (spec 044)
         }
 
         bool isPushoverKey(const std::string &key)

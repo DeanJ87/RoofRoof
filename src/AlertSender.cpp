@@ -1,4 +1,5 @@
 #include "AlertDispatcher.h"
+#include "BuildTarget.h"
 #include "AlertDelivery.h"
 #include "AlertRootCA.h"
 #include "DualStackClient.h"
@@ -42,12 +43,12 @@ namespace SQM
 
         uint32_t freeHeap()
         {
-            return static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+            return static_cast<uint32_t>(heap_caps_get_free_size(SQM::HEAP_CAPS));
         }
 
         uint32_t largestBlock()
         {
-            return static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            return static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
         }
 
         // Plain http also reaches IPv6 literals and IPv6-only names (SQMeter spec 015).

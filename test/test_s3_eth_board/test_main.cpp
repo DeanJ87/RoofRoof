@@ -330,12 +330,13 @@ void test_config_save_checks_the_chip_and_adc2_current_sense()
     // Current sense on ADC2: only in the Ethernet only network mode.
     // Every strict save checks it too (Config::validate), whatever the route.
     const Config base = Config::createDefault();
-    TEST_ASSERT_FALSE(Config::fromJson(
-                          R"({"pins":{"preset":"s3eth-carrier-v2"},"roof":{"currentSenseEnabled":true,"maxCurrentAmps":4,"currentAmpsPerVolt":1.13}})",
-                          &base,
-                          &error)
-                          .has_value());
-    TEST_ASSERT_EQUAL_STRING(adc2SenseText(), error.c_str());
+    TEST_ASSERT_FALSE(
+        Config::fromJson(
+            R"({"pins":{"preset":"s3eth-carrier-v2"},"roof":{"currentSenseEnabled":true,"maxCurrentAmps":4,"currentAmpsPerVolt":1.13}})",
+            &base,
+            &error)
+            .has_value());
+    TEST_ASSERT_EQUAL_STRING(ConfigPins::adc2SenseText(), error.c_str());
     const Config senseEth = applied(
         R"({"pins":{"preset":"s3eth-carrier-v2"},"network":{"mode":"ethernet"},"roof":{"currentSenseEnabled":true,"maxCurrentAmps":4,"currentAmpsPerVolt":1.13}})");
     TEST_ASSERT_TRUE_MESSAGE(senseEth.validatePins(true, &error, false, Chip::Esp32S3), error.c_str());

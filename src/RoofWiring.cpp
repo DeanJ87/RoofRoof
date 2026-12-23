@@ -26,7 +26,7 @@ namespace SQM
             return RoofIo::averageMillivolts(samples, count);
         }
 
-        // The Wi-Fi radio is on (station, hotspot or both); not started counts as off.
+        // The WiFi radio is on (station, hotspot or both); not started counts as off.
         bool wifiRadioOn()
         {
             wifi_mode_t mode = WIFI_MODE_NULL;

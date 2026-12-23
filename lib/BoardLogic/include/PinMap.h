@@ -35,10 +35,10 @@ namespace SQM
 
         enum class Preset : uint8_t
         {
-            Devkit = 0,        // ESP32 DevKit: the map before spec 023, without the rain contact
-            Wt32CarrierV1 = 1, // WT32-ETH01 on the RoofRoof carrier v1
-            Custom = 2,        // each pin set by hand, on either board
-            Unset = 3,         // a new device: no board chosen yet, nothing driven
+            Devkit = 0,         // ESP32 DevKit: the map before spec 023, without the rain contact
+            Wt32CarrierV1 = 1,  // WT32-ETH01 on the RoofRoof carrier v1
+            Custom = 2,         // each pin set by hand, on either board
+            Unset = 3,          // a new device: no board chosen yet, nothing driven
             S3EthCarrierV2 = 4, // Waveshare ESP32-S3-ETH on the RoofRoof carrier v2.0 (spec 054)
         };
 
@@ -137,7 +137,7 @@ namespace SQM
             // ESP32-S3 (spec 054).
             uint64_t usb = 0;             // the native USB port (flashing and the log)
             uint64_t onBoard = 0;         // wired to something on the module (TF slot, camera power, RGB LED)
-            uint64_t adc2 = 0;            // ADC2: readable only while the Wi-Fi radio is off
+            uint64_t adc2 = 0;            // ADC2: readable only while the WiFi radio is off
             uint64_t strapsForbidden = 0; // straps no roof function may use (the warnings are the classic ESP32's)
             bool octalPsram = false;      // `psram` is the S3R8's octal PSRAM (another text)
 
@@ -145,7 +145,7 @@ namespace SQM
         };
 
         // Spec 054: whether an analog read on `pin` means anything now. ADC2
-        // belongs to the Wi-Fi driver while the radio is on (it reads 0 then).
+        // belongs to the WiFi driver while the radio is on (it reads 0 then).
         inline bool analogReadableNow(uint64_t adc2Pins, unsigned pin, bool radioOn)
         {
             return !(radioOn && Facts::has(adc2Pins, pin));

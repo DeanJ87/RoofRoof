@@ -4,6 +4,7 @@
 
 #include "BuildTarget.h"
 #include "PinSetup.h"
+#include "StatusLed.h"
 
 namespace SQM
 {
@@ -21,7 +22,7 @@ namespace SQM
             }
         } // namespace
 
-        void update(const StatusLed::Inputs &in, uint32_t nowMs)
+        void update(Roof::State state, bool held, uint8_t percent, uint32_t nowMs)
         {
             if (!BuildTarget::S3ETH || PinSetup::board() != Board::BoardId::Esp32S3Eth)
                 return;
@@ -30,7 +31,13 @@ namespace SQM
                 return;
             static bool written = false;
             static StatusLed::Colour last;
-            const StatusLed::Colour now = StatusLed::colourFor(StatusLed::codeFor(in), in.percent, nowMs);
+            StatusLed::Inputs in;
+            in.pinsValid = PinSetup::valid();
+            in.state = state;
+            in.faultLatched = state == Roof::State::Error;
+            in.held = held;
+            in.percent = percent;
+            const StatusLed::Colour now = StatusLed::colourFor(StatusLed::codeFor(in), percent, nowMs);
             if (written && now == last)
                 return;
             rgbLedWrite(Board::S3_STATUS_LED, now.r, now.g, now.b); // one WS2812 (GRB order handled by the core)

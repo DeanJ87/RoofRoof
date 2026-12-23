@@ -13,7 +13,6 @@
 #include <AsyncJson.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
-#include <esp_heap_caps.h>
 #include <algorithm>
 #include <cstring>
 #include <memory>
@@ -56,12 +55,12 @@ namespace SQM
 
         bool saveBlockFits(size_t bodyBytes)
         {
-            return heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) >= saveBlockBytes(bodyBytes);
+            return heap_caps_get_largest_free_block(SQM::HEAP_CAPS) >= saveBlockBytes(bodyBytes);
         }
 
         bool saveStartFits(size_t bodyBytes)
         {
-            return heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) >= saveStartBytes(bodyBytes) &&
+            return heap_caps_get_largest_free_block(SQM::HEAP_CAPS) >= saveStartBytes(bodyBytes) &&
                    ESP.getFreeHeap() >= SAVE_MIN_FREE_BYTES;
         }
 
