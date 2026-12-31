@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { announce } from '../lib/a11y';
-import { TOO_MANY_PAGES, TOO_MANY_RETRY_MS, isHeartbeat, isQuiet, reconnectDelay } from '../lib/liveStream';
+import { TOO_MANY_PAGES, TOO_MANY_RETRY_MS, isHeartbeat, isQuiet, pageLimitFrom, reconnectDelay } from '../lib/liveStream';
 import { t } from '../i18n';
 
 // One socket per URL, shared by every component that asks for it: the status
@@ -24,10 +24,19 @@ export interface LiveSocket<T> {
   reconnecting?: boolean; // true: a reading arrived before, none on this connection yet
   lastKnown?: T | null; // spec 037: the latest reading from any connection (not live once data is null)
   tooMany?: boolean; // spec 037: the device refused this page: too many pages are open
+  pageLimit?: number | null; // the device's live-page limit, from its refusal (null: not named)
 }
 
 type View = LiveSocket<unknown>;
-const EMPTY: View = { data: null, connected: false, lastMessageAt: null, reconnecting: false, lastKnown: null, tooMany: false };
+const EMPTY: View = {
+  data: null,
+  connected: false,
+  lastMessageAt: null,
+  reconnecting: false,
+  lastKnown: null,
+  tooMany: false,
+  pageLimit: null,
+};
 
 type Shared = {
   url: string;
@@ -101,7 +110,7 @@ const openSocket = (entry: Shared) => {
     if (entry.socket !== socket) return;
     dropConnection(entry);
     const tooMany = event?.code === TOO_MANY_PAGES;
-    if (tooMany) update(entry, { tooMany });
+    if (tooMany) update(entry, { tooMany, pageLimit: pageLimitFrom(event?.reason) });
     if (sharedSockets.get(entry.url) === entry) scheduleRetry(entry, tooMany ? TOO_MANY_RETRY_MS : reconnectDelay(entry.retryCount++));
   };
 };

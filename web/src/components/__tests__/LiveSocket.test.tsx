@@ -14,7 +14,7 @@ class FakeSocket {
   readyState = FakeSocket.CONNECTING;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
-  onclose: ((event?: { code: number }) => void) | null = null;
+  onclose: ((event?: { code: number; reason?: string }) => void) | null = null;
   closed = false;
   constructor(readonly url: string) {
     FakeSocket.made.push(this);
@@ -26,9 +26,9 @@ class FakeSocket {
   send(data: unknown) {
     this.onmessage?.({ data: JSON.stringify(data) });
   }
-  drop(code = 1006) {
+  drop(code = 1006, reason = '') {
     this.readyState = FakeSocket.CLOSED;
-    this.onclose?.({ code });
+    this.onclose?.({ code, reason });
   }
   close() {
     this.closed = true;
@@ -150,8 +150,9 @@ describe('useWebSocket', () => {
   it('says too many pages are open and retries only after a minute', () => {
     const { result, unmount } = renderHook(() => useWebSocket<{ n: number }>('/ws/g'));
     act(() => last().open());
-    act(() => last().drop(4429));
+    act(() => last().drop(4429, 'too many open pages (limit 8)'));
     expect(result.current.tooMany).toBe(true);
+    expect(result.current.pageLimit).toBe(8);
     act(() => {
       vi.advanceTimersByTime(59000);
     });

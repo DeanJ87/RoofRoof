@@ -18,6 +18,11 @@ export const LIVE_QUIET_MS = 10000;
 
 /** Spec 037: the device's close code for a page past its live-update limit (ConnectionBudget::TOO_MANY_PAGES). */
 export const TOO_MANY_PAGES = 4429;
+/** The page limit the device named when it refused this page ("too many open pages (limit 8)"), else null. */
+export const pageLimitFrom = (reason: string | undefined): number | null => {
+  const match = /\(limit (\d+)\)/.exec(reason ?? '');
+  return match ? Number(match[1]) : null;
+};
 /** A refused page tries again this often (and when it becomes visible), never in a tight loop. */
 export const TOO_MANY_RETRY_MS = 60000;
 

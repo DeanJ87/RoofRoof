@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { LIVE_QUIET_MS, TOO_MANY_PAGES, isHeartbeat, isQuiet, liveIntervalMs, reconnectDelay } from '../liveStream';
+import { LIVE_QUIET_MS, TOO_MANY_PAGES, isHeartbeat, isQuiet, liveIntervalMs, pageLimitFrom, reconnectDelay } from '../liveStream';
 
 describe('live stream schedule (spec 028)', () => {
+  it("reads the board's page limit from the device's refusal", () => {
+    expect(pageLimitFrom('too many open pages (limit 8)')).toBe(8);
+    expect(pageLimitFrom('too many open pages (limit 3)')).toBe(3);
+    expect(pageLimitFrom('too many open pages')).toBeNull(); // older firmware
+    expect(pageLimitFrom(undefined)).toBeNull();
+  });
+
   it('matches the device: 2 s at rest, 500 ms while the roof moves', () => {
     expect(liveIntervalMs(false)).toBe(2000);
     expect(liveIntervalMs(true)).toBe(500);
