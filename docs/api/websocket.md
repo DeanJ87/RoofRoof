@@ -77,7 +77,7 @@ ws.onmessage = (event) => {
 - `/ws/status` is also sent within 250 ms when the roof's state or fault, a waiting close, or the automatic close's phase changes (`roof` in the status), not only on the regular broadcast. While the roof moves it carries the live position twice a second; MQTT only publishes the roof on a change then.
 - Both streams share one schedule (2 s at rest, 500 ms while the roof moves), so the dashboard and the Diagnostics page update at the same rate.
 - A client should treat a socket that has sent nothing for 5 s as dead (more than two missed messages), and never show the last message of a closed socket as current. The web UI closes such a socket, says it is reconnecting, and tries again after 1 s, doubling to 30 s; when the page comes back to the foreground it reconnects at once.
-- The server broadcasts to all connected clients simultaneously, and limits how many it keeps per endpoint (`connections` in the status).
+- The server broadcasts to all connected clients simultaneously, and limits how many it keeps per endpoint: 3 on the classic ESP32, 8 on the ESP32-S3-ETH (`connections` in the status). One past the limit is closed with code 4429 and the reason `too many open pages (limit N)`.
 - While the device is short of memory (many clients at once can fragment it), a message is skipped rather than risk a restart, including the first one after connecting; the next one follows on the usual schedule. `connections.shortOfMemory.skippedFrames` in the status counts them.
 - There is no authentication on the WebSocket endpoint.
 - The WebSocket at `/ws/sensors` no longer exists.

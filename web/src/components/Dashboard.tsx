@@ -36,7 +36,7 @@ const Toolbar: FunctionalComponent<{ arranging: boolean; setArranging: (on: bool
 const Dashboard: FunctionalComponent = () => {
   const [savedOrder, setSavedOrder] = useState<string[]>(loadOrder);
   const [arranging, setArranging] = useState(false);
-  const { data: current, connected, lastMessageAt, reconnecting, lastKnown, tooMany } = useWebSocket<SystemStatus>('/ws/status');
+  const { data: current, connected, lastMessageAt, reconnecting, lastKnown, tooMany, pageLimit } = useWebSocket<SystemStatus>('/ws/status');
   // Spec 037: after a drop the last reading stays, greyed and never live.
   const status = current ?? lastKnown ?? null;
   const reconnectedAt = useReconnectedAt(connected, lastMessageAt);
@@ -65,7 +65,7 @@ const Dashboard: FunctionalComponent = () => {
   if (!status)
     return (
       <div class="dashboard page-enter">
-        <LiveWaiting reconnecting={reconnecting} tooMany={tooMany} />
+        <LiveWaiting reconnecting={reconnecting} tooMany={tooMany} pageLimit={pageLimit} />
         <RoofCard live={live} />
       </div>
     );
@@ -94,7 +94,13 @@ const Dashboard: FunctionalComponent = () => {
   return (
     <div class="dashboard page-enter">
       <Toolbar arranging={arranging} setArranging={setArranging} reset={reset} />
-      {current ? page : <LiveStale tooMany={tooMany}>{page}</LiveStale>}
+      {current ? (
+        page
+      ) : (
+        <LiveStale tooMany={tooMany} pageLimit={pageLimit}>
+          {page}
+        </LiveStale>
+      )}
     </div>
   );
 };
