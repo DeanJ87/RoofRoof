@@ -41,6 +41,10 @@ namespace SQM
         };
 
         constexpr const char *PUSHOVER_URL = "https://api.pushover.net/1/messages.json";
+        // The tag every emergency (wake me) carries, and Pushover's receipts
+        // API call that cancels all of them still repeating.
+        constexpr const char *PUSHOVER_EMERGENCY_TAG = "roofroof";
+        constexpr const char *PUSHOVER_CANCEL_URL = "https://api.pushover.net/1/receipts/cancel_by_tag/roofroof.json";
 
         std::string urlEncode(const std::string &value);
         // "Observatory: Rain detected" (just the title when there's no device name).
@@ -48,6 +52,9 @@ namespace SQM
         const char *ntfyTags(Alerts::AlertType type);
 
         HttpRequest pushoverRequest(const Alerts::Alert &alert, const PushoverCredentials &creds, const std::string &deviceName);
+        // Alerts switched off: Pushover stops repeating every emergency this
+        // device's app token sent (all tagged PUSHOVER_EMERGENCY_TAG).
+        HttpRequest pushoverCancelRequest(const std::string &appToken);
         HttpRequest ntfyRequest(const Alerts::Alert &alert, const NtfyTarget &target, const std::string &deviceName);
         // MQTT `<base>/alerts` payload and webhook body: {event, events?, title,
         // message, level, device, timestamp?}. `epochSeconds` 0 = clock not set.

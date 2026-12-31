@@ -59,7 +59,19 @@ void test_pushover_alert_sound_wins_and_emergency_repeats()
     Alerts::Alert alert = lostAlert(Alerts::AlertLevel::Wake);
     alert.sound = "alien";
     const Delivery::HttpRequest r = Delivery::pushoverRequest(alert, {"u", "t", "siren"}, "");
-    TEST_ASSERT_NOT_EQUAL(std::string::npos, r.body.find("&priority=2&retry=60&expire=3600&sound=alien"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, r.body.find("&priority=2&retry=60&expire=3600&tags=roofroof&sound=alien"));
+}
+
+// Alerts off means off: every emergency carries the tag the cancel uses, so
+// Pushover stops repeating them when alerts are switched off.
+void test_pushover_cancel_by_tag()
+{
+    const Delivery::HttpRequest r = Delivery::pushoverCancelRequest("tok 1");
+    TEST_ASSERT_EQUAL_STRING("https://api.pushover.net/1/receipts/cancel_by_tag/roofroof.json", r.url.c_str());
+    TEST_ASSERT_EQUAL_STRING("application/x-www-form-urlencoded", r.contentType.c_str());
+    TEST_ASSERT_EQUAL_STRING("token=tok%201", r.body.c_str());
+    // Only emergencies are tagged: an ordinary alert has no receipt to cancel.
+    TEST_ASSERT_EQUAL(std::string::npos, Delivery::pushoverRequest(lostAlert(), {"u", "t", ""}, "").body.find("tags="));
 }
 
 void test_ntfy_request_headers_and_token()
@@ -116,6 +128,7 @@ int main()
     RUN_TEST(test_full_title_prefixes_the_device_name);
     RUN_TEST(test_pushover_form_body);
     RUN_TEST(test_pushover_alert_sound_wins_and_emergency_repeats);
+    RUN_TEST(test_pushover_cancel_by_tag);
     RUN_TEST(test_ntfy_request_headers_and_token);
     RUN_TEST(test_ntfy_without_token_has_no_authorization);
     RUN_TEST(test_every_alert_type_has_a_tag);

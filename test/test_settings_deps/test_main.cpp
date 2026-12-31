@@ -201,7 +201,8 @@ void test_report_document()
     serializeJson(doc, json);
     printf("settings report %u bytes\n", static_cast<unsigned>(json.size()));
     TEST_ASSERT_LESS_THAN(
-        3400, json.size()); // 2500 until spec 020 added location.source and the sync switches, 3100 until spec 022 added the test box
+        3600, json.size()); // 2500 until spec 020 added location.source and the sync switches, 3100 until spec 022 added the test box,
+                            // 3400 until the critical roof events followed the master switch (constitution 12.6.0)
 
     TEST_ASSERT_FALSE(doc["facts"]["mqttConnected"].as<bool>());
     JsonObject mqtt;

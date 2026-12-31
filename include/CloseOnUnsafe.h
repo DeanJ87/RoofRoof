@@ -128,7 +128,9 @@ namespace SQM
         AlertOut alertOut;
         // Spec 030: the needs-a-person watcher (main loop) and its status copy.
         CloseSeq::NeedsPerson needsPerson;
-        bool needsPersonHeld = false; // the last step: a needs_person condition held
+        bool needsPersonHeld = false;     // the last step: a needs_person condition held
+        bool needsPersonRestored = false; // the alert kept across the restart was handed to needsPerson
+        void keepNeedsPerson(uint64_t nowMs);
         mutable std::mutex needsPersonLock;
         RoofIo::NeedsPersonStatus needsPersonShown;
         CloseSeq::Phase loggedPhase = CloseSeq::Phase::Idle;

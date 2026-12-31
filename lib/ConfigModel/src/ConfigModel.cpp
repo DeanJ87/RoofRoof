@@ -78,20 +78,12 @@ namespace SQM
         }
     } // namespace
 
-    void AlertsConfig::raiseCriticalToMinimum()
+    void AlertsConfig::clampEventLevels()
     {
-        for (EventSetting *event : {&mountNotParked, &roofNotClosed, &needsPerson})
-        {
-            if (event->level > 4)
-                event->level = 4;
-            else if (event->level < MIN_CRITICAL_LEVEL)
-                event->level = MIN_CRITICAL_LEVEL;
-            if (!audibleSound(event->sound))
-                event->sound.clear();
-        }
-        // Spec 022: the test box alert's level is never off, and never wake me.
-        if (testBox.level < MIN_TEST_BOX_LEVEL)
-            testBox.level = MIN_TEST_BOX_LEVEL;
+        for (const auto &entry : ConfigDetail::eventSettings(*this))
+            if (entry.second->level > 4)
+                entry.second->level = 4;
+        // Spec 022: the test box alert is never wake me.
         if (testBox.level > MAX_TEST_BOX_LEVEL)
             testBox.level = MAX_TEST_BOX_LEVEL;
     }

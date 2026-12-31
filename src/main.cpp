@@ -590,7 +590,8 @@ void loop()
     safetyPoller.setRoofMoving(roofControl.moving()); // spec 047: the weather polled faster while moving
     WiringRun::handle();                              // spec 023
     diagnostics.handle();
-    CrashLog::snapshot(Roof::stateName(roofControl.state()), roofControl.stackFreeBytes()); // spec 029
+    CrashLog::snapshot(
+        Roof::stateName(roofControl.state()), roofControl.stackFreeBytes(), webServer ? webServer->alertStackLeast() : 0); // spec 029
     diagnostics.passEnded();
 
     // Small delay to prevent a tight loop.

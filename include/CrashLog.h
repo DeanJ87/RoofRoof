@@ -26,7 +26,12 @@ namespace SQM
         void keepRecord();
 
         // From the main loop: the context snapshot, at most once a second.
-        void snapshot(const char *roofState, uint32_t roofStackFree);
+        // `alertsStackLeft`: the least stack the alert task has had left, from
+        // the dispatcher (0: it hasn't run). Never read through a task handle:
+        // that task deletes itself when idle, and a kept handle then points at
+        // freed memory (the S3's crash loop, LoadProhibited in
+        // uxTaskGetStackHighWaterMark).
+        void snapshot(const char *roofState, uint32_t roofStackFree, uint32_t alertsStackLeft);
 
         // From the logger: one printed line into the ring.
         void logLine(uint8_t level, const char *tag, const char *format, va_list args);

@@ -10,7 +10,7 @@ import { t } from '../../i18n';
 
 type RowSpec = [AlertEventKey, string, string];
 
-// The roof's critical events (spec 007): sent whatever the master switch says.
+// The roof's critical events (spec 007): past the pause, never the master switch.
 const CRITICAL_ROWS: RowSpec[] = [
   ['mount_not_parked', t('settings.alerts.theMountDoesntPark'), t('settings.alerts.theMountDoesntParkHint')],
   ['roof_not_closed', t('settings.alerts.theRoofDoesntClose'), t('settings.alerts.theRoofDoesntCloseHint')],
@@ -62,19 +62,20 @@ const EventTable: FunctionalComponent<{ view: AlertsView; rows: RowSpec[]; edit:
   </div>
 );
 
-// "Notify me when": the roof's critical events (outside the master switch),
-// then the roof's other events and the imaging app's, then the timing rules.
+// "Notify me when": the roof's critical events, then the roof's other events
+// and the imaging app's, then the timing rules. All of it under the master
+// switch: alerts off means off.
 export const AlertsEventsCard: FunctionalComponent<{ view: AlertsView }> = ({ view }) => {
   const { alerts, off, set, err } = view;
   const [editing, setEditing] = useState<AlertEventKey | null>(null);
   const edit = { editing, setEditing };
   return (
     <SettingsCard title={t('settings.alerts.notifyMeWhen')} hint={LEVEL_HINT}>
-      <Group title={t('settings.alerts.roofSafety')}>
-        <EventTable view={view} rows={CRITICAL_ROWS} edit={edit} />
-        <Note>{t('settings.alerts.roofSafetyNote')}</Note>
-      </Group>
       <fieldset class="card-body" disabled={off}>
+        <Group title={t('settings.alerts.roofSafety')}>
+          <EventTable view={view} rows={CRITICAL_ROWS} edit={edit} />
+          <Note>{t('settings.alerts.roofSafetyNote')}</Note>
+        </Group>
         <Group title={t('settings.alerts.roof')}>
           <EventTable view={view} rows={ROOF_ROWS} edit={edit} />
         </Group>

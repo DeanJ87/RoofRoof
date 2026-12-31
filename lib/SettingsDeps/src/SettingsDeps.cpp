@@ -95,7 +95,7 @@ namespace SQM
 
             // Every entry evaluate() reports (a native test holds it to the
             // catalogue): reserved at once, so the list is one allocation.
-            constexpr size_t ENTRY_COUNT = 40;
+            constexpr size_t ENTRY_COUNT = 43;
 
             // Alert channels are push only: they need the master switch. Links
             // in catalogue order, so the channel's own dependency comes before
@@ -124,9 +124,11 @@ namespace SQM
                 c.add("alerts.events.client_lost.level", "D-37", a.clientLost.level != 0, {alertsOn, alpacaOn, device});
                 c.add("alerts.events.client_back.level", "D-37", a.clientBack.level != 0, {alertsOn, alpacaOn, device});
                 c.add("alerts.events.client_disconnected.level", "D-37", a.clientDisconnected.level != 0, {alertsOn, alpacaOn, device});
-                // The roof's non-critical events need alerts on; the critical
-                // two (mount not parked, roof didn't close) are sent whatever
-                // the master switch says, so they depend on nothing (spec 007).
+                // The roof's events need alerts on, the critical ones too:
+                // alerts off means off (owner decision 2026-12-31).
+                c.add("alerts.events.mount_not_parked.level", "D-04", a.mountNotParked.level != 0, {alertsOn});
+                c.add("alerts.events.roof_not_closed.level", "D-04", a.roofNotClosed.level != 0, {alertsOn});
+                c.add("alerts.events.needs_person.level", "D-04", a.needsPerson.level != 0, {alertsOn});
                 c.add("alerts.events.move_fault.level", "D-04", a.moveFault.level != 0, {alertsOn});
                 c.add("alerts.events.supply_low.level", "D-04", a.supplyLow.level != 0, {alertsOn});
                 c.add("alerts.events.unsafe_closing.level", "D-04", a.unsafeClosing.level != 0, {alertsOn});

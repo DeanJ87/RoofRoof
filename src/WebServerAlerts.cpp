@@ -79,6 +79,7 @@ namespace SQM
         if (roofConditions)
             in.roof = roofConditions();
         keepRoofAnnounced(); // restores before the first pass
+        watchAlertSwitches(cfg.alerts);
 
         // Always run the engine so its state tracks reality while alerts are
         // off. Each alert gets its configured level, sound and wording;
@@ -170,17 +171,24 @@ namespace SQM
         const Config &cfg = getConfigCallback();
         if (!alertDispatcher)
             return 0;
-        // Not held by the pause, the send mode, the grace or the master switch:
-        // a roof left open in the rain is not a notice the owner chose to
-        // silence. Only the channels switched on are used. The settings set
-        // the level (never below urgent), sound and wording (spec 007).
+        // Not held by the pause, the send mode or the grace: a roof left open
+        // in the rain is not a notice the owner chose to hold back. The master
+        // switch and the event's level do hold it: alerts off means off (owner
+        // decision 2026-12-31). Only the channels switched on are used. The
+        // settings set the level, sound and wording (spec 007).
         Core::LocalClock clock;
         localClock(clock.time, clock.date);
         // Owner decision 2026-11-24: a test box's critical alerts never wake anyone.
         const bool testBox = TestBox::quietsCriticals(testBoxState());
         const Alerts::Alert finished = Core::finishCriticalAlert(alert, Core::AlertSources{cfg}, clock, testBox);
-        if (!Core::alertGoesOut(finished.type, cfg.alerts, alertSchedule.state().sending))
-            return 0; // not reached: only critical alerts come here
+        if (!Core::criticalGoesOut(finished, cfg.alerts, alertSchedule.state().sending))
+        {
+            // Raised, logged and on the status; sent to no channel. The outbox
+            // drops it (no channel), so switching alerts back on doesn't send a
+            // backlog; a lasting condition's reminder still comes.
+            Logger::info(TAG, "Not sent (alerts off, or the event's level is off): %s", finished.title.c_str());
+            return HELD_BACK_ID;
+        }
         return alertDispatcher->dispatch(finished, cfg.alerts, cfg.deviceName, ALERT_CHANNELS_ALL, channelBlocks());
     }
 
@@ -307,6 +315,12 @@ namespace SQM
                    (alerts.webhookEnabled ? alertChannelBit(AlertChannel::Webhook) : 0);
         }
 
+        // The channels that may send now: none with the master switch off.
+        uint8_t liveChannelMask(const AlertsConfig &alerts)
+        {
+            return alerts.enabled ? enabledChannelMask(alerts) : 0;
+        }
+
         String paramOr(AsyncWebServerRequest *request, const char *name, const String &fallback)
         {
             return request->hasParam(name) ? request->getParam(name)->value() : fallback;
@@ -345,6 +359,24 @@ namespace SQM
             return nullptr;
         }
     } // namespace
+
+    // Alerts off means off: deliveries waiting for a channel that went off are
+    // skipped, and when Pushover goes off (the master switch or the channel)
+    // it is asked to stop repeating the emergencies this device sent.
+    void WebServer::watchAlertSwitches(const AlertsConfig &alerts)
+    {
+        if (!alertDispatcher)
+            return;
+        const uint8_t live = liveChannelMask(alerts);
+        alertDispatcher->setLiveChannels(live);
+        const bool pushoverLive = (live & alertChannelBit(AlertChannel::Pushover)) != 0;
+        if (pushoverWasLive && !pushoverLive)
+            alertDispatcher->cancelPushoverEmergencies(pushoverCancelToken);
+        pushoverWasLive = pushoverLive;
+        // The token the emergencies were sent with, kept if the save cleared it.
+        if (!alerts.pushoverAppToken.empty() && alerts.pushoverAppToken != pushoverCancelToken)
+            pushoverCancelToken = alerts.pushoverAppToken;
+    }
 
     void WebServer::setupAlertRoutes()
     {

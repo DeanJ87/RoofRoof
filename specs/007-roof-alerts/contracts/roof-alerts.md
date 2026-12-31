@@ -35,8 +35,8 @@ longer sent.
 }
 ```
 
-Refused (400, message): a level above 4 for any event; a level below 3 for `mount_not_parked` or
-`roof_not_closed` ("Alerts: the roof's critical alerts are urgent or wake me").
+Refused (400, message): a level above 4 for any event, or above 3 for `test_box` ("Alerts: the test
+box alert is at most urgent"). Amended 2026-12-31: the critical events take any level, 0 to 4.
 
 ## Test send (`POST /api/alerts/test?event=<name>&level=..&sound=..&title=..&message=..`)
 
