@@ -6,6 +6,14 @@
 
 **Status**: Draft
 
+> **Amended 2026-12-31 (owner decision; constitution 12.6.0).** Alerts off means off: with the
+> alerts master switch (**Send alerts**, `alerts.enabled`) off, nothing is sent on any channel, the
+> critical roof alerts included; they are still raised, logged, shown on the status and listed under
+> Recent alerts. Turning alerts (or the Pushover channel) off cancels the Pushover emergencies the
+> device started. Every event's level is the owner's choice, 0 (off) to 4 (wake me), the critical
+> ones included; only the test box alert is capped at urgent. Where this spec says a critical alert
+> goes out past the master switch, or is "urgent" or "wake me" only, this amendment replaces it.
+
 ## Context
 
 Spec 005 closes the roof when the weather turns unsafe and raises a critical alert when it can't:
@@ -279,14 +287,13 @@ the test send of each event.
 - **FR-002**: Spec 005's critical decisions MUST map to the events: mount not parked to
   `mount_not_parked`; roof didn't close, roof can't close by itself and stopped by a person to
   `roof_not_closed`. The built-in title and message stay spec 005's.
-- **FR-003**: A critical event's level MUST be "urgent" or "wake me" (default "wake me"), and its
-  sound MUST NOT be silent or vibrate only. The device MUST refuse a settings change with a lower
-  level or a silent sound for it; settings read back from storage with one MUST be raised (to urgent,
-  the default sound) rather than refused, so the alert channels are never lost with them; and the
-  device MUST send it as "urgent" with an audible sound whatever is stored. The web UI MUST offer
-  only those two levels and no silent sounds.
-- **FR-004**: Critical events MUST go to every channel that is switched on, regardless of the alert
-  pause, the send mode, the start-up grace and the master switch; the 30-minute throttle and
+- **FR-003** (amended 2026-12-31): A critical event's level MAY be any of 0 (off) to 4 (wake me)
+  (default "wake me"), with any sound, as for every other event; off means it is raised but not
+  sent. Settings read back from storage with a level above 4 MUST be brought to 4 rather than
+  refused, so the alert channels are never lost with them. The web UI MUST offer every level.
+- **FR-004** (amended 2026-12-31): Critical events MUST go to every channel that is switched on,
+  regardless of the alert pause, the send mode and the start-up grace, and MUST NOT be sent at all
+  while the master switch is off; the 30-minute throttle and
   reminders, and the resend of an alert no channel took, MUST stay as spec 005 defines them. They
   MUST NOT go through N.I.N.A. or SQMeter.
 - **FR-005**: A critical event MAY have custom wording. A custom message that contains neither

@@ -6,24 +6,12 @@ import { parseHttpUrl } from '../lib/netAddress';
 
 type EventSettings = Record<string, { level: number; sound: string } | undefined>;
 
-// The roof's critical alerts can't be switched off, quietened or silenced (spec 007).
-const checkCriticalEvents = (events: EventSettings, ctx: z.RefinementCtx) => {
-  for (const key of ['mount_not_parked', 'roof_not_closed', 'needs_person']) {
-    const event = events[key];
-    if (event && event.level < 3) {
-      ctx.addIssue({ code: 'custom', path: ['events', key, 'level'], message: t('validation.configSchema.roofCriticalAlertsAreUrgent') });
-    }
-    if (event && (event.sound === 'none' || event.sound === 'vibrate')) {
-      ctx.addIssue({ code: 'custom', path: ['events', key, 'sound'], message: t('validation.configSchema.roofCriticalAlertsMakeASound') });
-    }
-  }
-};
-
-// Spec 022: the test box alert's level is never off.
+// Every level for every event, the critical ones included (owner decision
+// 2026-12-31). Spec 022: the test box alert is never wake me.
 const checkTestBoxEvent = (events: EventSettings, ctx: z.RefinementCtx) => {
   const event = events.test_box;
-  if (event && event.level < 1)
-    ctx.addIssue({ code: 'custom', path: ['events', 'test_box', 'level'], message: t('validation.configSchema.testBoxAlertNeverOff') });
+  if (event && event.level > 3)
+    ctx.addIssue({ code: 'custom', path: ['events', 'test_box', 'level'], message: t('validation.configSchema.testBoxAlertAtMostUrgent') });
 };
 
 export const alertsConfigSchema = z
@@ -59,7 +47,6 @@ export const alertsConfigSchema = z
     mqtt: z.object({ enabled: z.boolean() }),
   })
   .superRefine((data, ctx) => {
-    checkCriticalEvents(data.events, ctx);
     checkTestBoxEvent(data.events, ctx);
     // Pushover keys are exactly 30 letters/digits; "********" is the stored, masked value, and
     // "(from SQMeter)" the one SQMeter shared, filled in by the device at the save (spec 024).

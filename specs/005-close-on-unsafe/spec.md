@@ -6,6 +6,14 @@
 
 **Status**: Draft
 
+> **Amended 2026-12-31 (owner decision; constitution 12.6.0).** Alerts off means off: with the
+> alerts master switch (**Send alerts**, `alerts.enabled`) off, nothing is sent on any channel, the
+> critical roof alerts included; they are still raised, logged, shown on the status and listed under
+> Recent alerts. Turning alerts (or the Pushover channel) off cancels the Pushover emergencies the
+> device started. Every event's level is the owner's choice, 0 (off) to 4 (wake me), the critical
+> ones included; only the test box alert is capped at urgent. Where this spec says a critical alert
+> goes out past the master switch, or is "urgent" or "wake me" only, this amendment replaces it.
+
 ## Context
 
 Spec 003 runs the roof on the board and checks every command: a close needs a confirmed park
@@ -383,8 +391,8 @@ before the close without a command, or lets a commanded close finish.
 - **FR-013**: Every start, end, attempt and event of the sequence MUST be logged with its reason.
 - **FR-014**: The four critical events (mount not parked, roof didn't close, roof can't close by
   itself, automatic close stopped by a person) MUST go out through the alert dispatcher at the
-  "wake" level to every channel that is switched on, ignoring the alert pause, the start-up grace and
-  the alerts master switch. Each event MUST alert at most once every 30 minutes, and while the roof
+  "wake" level to every channel that is switched on, ignoring the alert pause and the start-up grace
+  (amended 2026-12-31: never with the alerts master switch off). Each event MUST alert at most once every 30 minutes, and while the roof
   stays open after one (waiting to retry, stood down, halted) it MUST be raised again every 30
   minutes. The alert MUST NOT depend on N.I.N.A. or SQMeter being reachable. Spec 007 replaces the
   fixed wording with its own events, levels and settings through the same hook. An alert that no

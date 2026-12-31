@@ -1,5 +1,6 @@
 #include "NeedsPerson.h"
 
+#include <cstdint>
 #include <cstdio>
 
 #include "MountMove.h"
@@ -108,6 +109,63 @@ namespace SQM
             return "";
         }
 
+        uint8_t needsPersonCause(const RoofIo::Snapshot &roof, bool roofStarted)
+        {
+            if (!roofStarted)
+                return 1;
+            if (roof.fault.fault.kind != Roof::FaultKind::None)
+                return static_cast<uint8_t>(0x40u | (static_cast<uint8_t>(roof.fault.fault.kind) & 0x3Fu));
+            if (!roof.status.positionKnown)
+                return 2;
+            if (roof.status.state != Roof::State::Closed)
+                return 3;
+            return 0;
+        }
+
+        uint32_t keptNeedsPersonCheck(const KeptNeedsPerson &kept)
+        {
+            // FNV-1a over the cause and the age.
+            uint32_t hash = 2166136261u;
+            const uint32_t words[2] = {kept.cause, kept.ageMs};
+            for (uint32_t word : words)
+                for (int shift = 0; shift < 32; shift += 8)
+                {
+                    hash ^= (word >> shift) & 0xFFu;
+                    hash *= 16777619u;
+                }
+            return hash ^ 0x5EC03001u;
+        }
+
+        KeptNeedsPerson NeedsPerson::kept(uint64_t nowMs) const
+        {
+            KeptNeedsPerson out;
+            if (!judged)
+            {
+                const uint64_t age = restored.ageMs + nowMs;
+                if (restored.cause != 0)
+                    out = {restored.cause, age > UINT32_MAX ? UINT32_MAX : static_cast<uint32_t>(age)};
+                return out;
+            }
+            if (alertedCause == 0)
+                return out;
+            const uint64_t age = nowMs - alertedAtMs + carriedMs;
+            out.cause = alertedCause;
+            out.ageMs = age > UINT32_MAX ? UINT32_MAX : static_cast<uint32_t>(age);
+            return out;
+        }
+
+        bool NeedsPerson::raisedBeforeRestart(uint8_t cause, uint64_t remindMs) const
+        {
+            return cause != 0 && restored.cause == cause && restored.ageMs < remindMs;
+        }
+
+        void NeedsPerson::noteAlert(uint8_t cause, uint64_t nowMs)
+        {
+            alertedCause = cause;
+            alertedAtMs = nowMs;
+            carriedMs = 0;
+        }
+
         bool NeedsPerson::judgeRestart(const NeedsPersonInputs &in, Alerts::Alert &out)
         {
             const RoofIo::Snapshot &roof = *in.roof;
@@ -116,15 +174,24 @@ namespace SQM
                 return false;
             judged = true;
             alertedAtMs = in.nowMs;
+            const uint8_t cause = needsPersonCause(roof, in.roofStarted);
+            // The same alert was raised before the restart, within the reminder
+            // interval: not again (a device restarting every minute sent it
+            // every minute); its reminder comes when the interval since it ends.
+            const bool again = raisedBeforeRestart(cause, in.remindMs);
+            alertedCause = cause;
+            carriedMs = again ? restored.ageMs : 0;
             if (roofStuck(roof, in.roofStarted))
             {
                 condition = Condition::Restart; // until the roof isn't stuck any more
                 hallRailSeen = sensorFault(roof);
                 line = stuckText(roof, in.roofStarted);
+                if (again)
+                    return false;
                 out = make("The device restarted. " + line, line, false);
                 return true;
             }
-            if (roof.status.state == Roof::State::Closed)
+            if (roof.status.state == Roof::State::Closed || again)
                 return false;
             out = make(notClosedText(roof), std::string("Roof ") + Roof::stateName(roof.status.state) + " after a restart", false);
             return true; // once: an open roof at a known position isn't a fault
@@ -133,9 +200,9 @@ namespace SQM
         bool NeedsPerson::remind(const NeedsPersonInputs &in, Alerts::Alert &out)
         {
             // The close sequence reminds while it can't move: one reminder, not two.
-            if (cannotMove || in.nowMs - alertedAtMs < in.remindMs)
+            if (cannotMove || in.nowMs - alertedAtMs + carriedMs < in.remindMs)
                 return false;
-            alertedAtMs = in.nowMs;
+            noteAlert(needsPersonCause(*in.roof, in.roofStarted), in.nowMs);
             out = make(line, line, true);
             return true;
         }
@@ -156,7 +223,7 @@ namespace SQM
                 // A Hall sensor failing (spec 036: or an end read too early) at
                 // any time: at once, whatever held before.
                 condition = Condition::HallRail;
-                alertedAtMs = in.nowMs;
+                noteAlert(needsPersonCause(roof, in.roofStarted), in.nowMs);
                 line = stuckText(roof, in.roofStarted);
                 out = make(hallRail(roof) ? "The Hall sensor failed. " + line : line, line, false);
                 return true;
@@ -168,6 +235,9 @@ namespace SQM
             }
             if (condition == Condition::None)
             {
+                // All well (closed, nothing wrong): the next restart judges afresh.
+                if (needsPersonCause(roof, in.roofStarted) == 0)
+                    alertedCause = 0;
                 // Spec 043: stopped part-way (nothing else wrong) with the mount not parked.
                 const std::string stuck = stuckText(roof, in.roofStarted);
                 const std::string why =

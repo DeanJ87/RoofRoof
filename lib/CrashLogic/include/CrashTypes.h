@@ -50,6 +50,14 @@ namespace SQM
         // A stack whose headroom couldn't be read.
         constexpr uint16_t STACK_UNKNOWN = 0xFFFF;
 
+        // A stack headroom in bytes as a snapshot keeps it: 0 (never measured,
+        // e.g. a task that hasn't run yet) and anything too big to keep are
+        // unknown.
+        constexpr uint16_t stackField(uint32_t bytes)
+        {
+            return bytes == 0 || bytes >= STACK_UNKNOWN ? STACK_UNKNOWN : static_cast<uint16_t>(bytes);
+        }
+
         // FNV-1a over `length` bytes: the check value of every kept layout.
         uint32_t check(const void *bytes, size_t length);
 

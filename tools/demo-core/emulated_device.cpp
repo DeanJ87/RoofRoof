@@ -80,7 +80,8 @@ void EmulatedDevice::tick(double nowMsIn, double epochIn, const std::string &loc
 
 // The roof's control steps up to now, then the close sequence's critical
 // alerts through the device's critical sink (WebServer::raiseRoofAlert): past
-// the pause, the grace and the master switch, to the channels switched on.
+// the pause and the grace (never the master switch or an event's level off),
+// to the channels switched on.
 void EmulatedDevice::runRoof()
 {
     if (!roofBooted)
@@ -95,7 +96,7 @@ void EmulatedDevice::runRoof()
     for (const Alerts::Alert &alert : roof.takeCritical())
     {
         const Alerts::Alert finished = Core::finishCriticalAlert(alert, sources, Core::LocalClock{clockTime, clockDate});
-        if (Core::alertGoesOut(finished.type, cfg.alerts, schedule.state().sending))
+        if (Core::criticalGoesOut(finished, cfg.alerts, schedule.state().sending))
             record(finished, 0x0F);
     }
 }

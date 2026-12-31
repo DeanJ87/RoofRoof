@@ -21,8 +21,6 @@ namespace SQM::ConfigDetail
     // (spec 013), persisted under their own key; the roof's (spec 007) come
     // first, in the main part.
     constexpr size_t FIRST_CLIENT_EVENT = 8;
-    // The roof's critical events (spec 007, spec 030): the first three.
-    constexpr size_t CRITICAL_EVENT_COUNT = 3;
 
     inline bool setError(std::string *error, const std::string &message)
     {

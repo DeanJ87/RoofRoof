@@ -444,8 +444,8 @@ in 4:12 if it keeps raining", and the status's `closeRearmSeconds` counts down t
 (`closeRearmLapse` is `true`; Home Assistant's **Hold lapses in** shows the same seconds).
 
 When it lapses, the device logs it, sends the critical alert **Hold lapsed: closing because it's
-still raining** (or "... still unsafe") through the roof-not-closed event (never below Urgent, past
-the alert pause, sent again until a channel takes it), and arms the automatic close again. The
+still raining** (or "... still unsafe") through the roof-not-closed event (at its level, past
+the alert pause but not **Send alerts** off, sent again until a channel takes it), and arms the automatic close again. The
 close then starts at once and goes through every step and check as any other: a park request, the
 park confirmed, then the close; the roof never closes onto a mount that isn't confirmed parked. With the roof
 stopped part-way (a Stop usually leaves it there) the park is asked for only once the roof is at an
@@ -524,10 +524,11 @@ A wait for the park has no setting of its own: it uses the park time limit, the 
 The critical cases below are three alert events: **The mount doesn't park**
 (`mount_not_parked`), **The roof doesn't close** (`roof_not_closed`) and **Roof needs a person**
 (`needs_person`, the cases that need someone at the roof; [Alerts](alerts.md#roof-needs-a-person)). In
-**Settings → Alerts → Roof safety** you choose their level (**Urgent** or **Wake me**, default Wake
-me: Pushover emergency, ntfy `max`), sound and wording; they can't be switched off. They go to every
-alert channel that is switched on, even while alerts are paused or switched off as a whole: only the
-channels you have switched on are used, so set at least one up. An alert no channel took (WiFi down,
+**Settings → Alerts → Roof safety** you choose their level (any, Off to **Wake me**; default Wake
+me: Pushover emergency, ntfy `max`), sound and wording. They go to every alert channel that is
+switched on, even while alerts are paused; with **Send alerts** off, or their level Off, nothing is
+sent (alerts off means off). Only the channels you have switched on are used, so set at least one up
+and leave **Send alerts** on. An alert no channel took (WiFi down,
 the access point restarting, no internet, a failed send) is sent again after a minute, then at
 doubling gaps up to 30 minutes, until one does, a newer one of the same event replaces it or its
 condition has ended; a critical one is also kept over a restart or a power cut and sent again after it

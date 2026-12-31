@@ -61,8 +61,9 @@ namespace SQM
         void applyCriticalTemplate(
             Alerts::Alert &alert, const AlertsConfig::EventSetting &setting, const std::vector<std::pair<std::string, std::string>> &vars);
         // A critical roof alert from the close sequence, finished for sending:
-        // the event's level (never below urgent), sound and wording. Pause,
-        // grace and the master switch don't apply (spec 005 FR-014, spec 007 FR-004).
+        // the event's level (any, off included: criticalGoesOut), sound and
+        // wording. The pause and the grace don't apply (spec 005 FR-014, spec
+        // 007 FR-004); the master switch does (owner decision 2026-12-31).
         // `testBox` (TestBox::quietsCriticals): at most urgent, never wake me (a
         // Pushover emergency that repeats for an hour); owner decision 2026-11-24.
         Alerts::Alert finishCriticalAlert(Alerts::Alert alert, const AlertSources &sources, const LocalClock &clock, bool testBox = false);
@@ -70,13 +71,17 @@ namespace SQM
         constexpr size_t MAX_CRITICAL_MESSAGE_BYTES = 1024;
         // ...and its titles; a longer critical title uses the built-in one.
         constexpr size_t MAX_CRITICAL_TITLE_BYTES = 200;
-        // Whether an alert of `type` goes out at all now: the critical roof
-        // alerts always; the rest with the master switch on and while sending
-        // (not paused, the send mode allows it). Used by the firmware's alert
-        // pass and its critical sink.
+        // Whether an alert of `type` goes out at all now. Nothing with the
+        // master switch off: alerts off means off, the critical roof alerts
+        // included (owner decision 2026-12-31). With it on, the critical roof
+        // alerts always; the rest while sending (not paused, the send mode
+        // allows it). Used by the firmware's alert pass and its critical sink.
         // The test box alert is one of the rest (a reversal of spec 022's first
         // rule): the persistent banner and status keep a bypass visible.
         bool alertGoesOut(Alerts::AlertType type, const AlertsConfig &alerts, bool sending);
+        // A finished critical alert (finishCriticalAlert): goes out when its
+        // level isn't off and alertGoesOut() says so.
+        bool criticalGoesOut(const Alerts::Alert &finished, const AlertsConfig &alerts, bool sending);
         // What one alert pass sends: the events that may go out, stacked into
         // one notification (empty when none may).
         std::vector<Alerts::Alert> alertsToSend(const std::vector<Alerts::Alert> &outgoing, const AlertsConfig &alerts, bool sending);

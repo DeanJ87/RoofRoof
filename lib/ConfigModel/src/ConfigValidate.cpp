@@ -130,17 +130,11 @@ namespace SQM
         {
             const AlertsConfig &a = c.alerts;
             const auto settings = eventSettings(a);
-            // Constitution II and III: the roof's critical alerts can't be
-            // switched off or quietened (spec 007 FR-003).
-            for (size_t i = 0; i < CRITICAL_EVENT_COUNT; ++i)
-            {
-                if (settings[i].second->level < AlertsConfig::MIN_CRITICAL_LEVEL || settings[i].second->level > 4)
-                    return setError(error, "Alerts: the roof's critical alerts are urgent or wake me");
-                if (!AlertsConfig::audibleSound(settings[i].second->sound))
-                    return setError(error, "Alerts: the roof's critical alerts can't be silent or vibrate only");
-            }
-            if (a.testBox.level < AlertsConfig::MIN_TEST_BOX_LEVEL)
-                return setError(error, "Alerts: the test box alert can't be off");
+            // Every event's level is the owner's choice (owner decision
+            // 2026-12-31), the critical ones included; the test box alert is
+            // never wake me (spec 022).
+            if (a.testBox.level > AlertsConfig::MAX_TEST_BOX_LEVEL)
+                return setError(error, "Alerts: the test box alert is at most urgent");
             for (const auto &entry : settings)
             {
                 if (entry.second->level > 4)

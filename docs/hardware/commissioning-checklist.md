@@ -78,7 +78,7 @@ Print this page (the browser's print view drops the menus) and tick each box as 
 | ☐ 5.1 | At least one channel set up | channel: |
 | ☐ 5.2 | **Test** on each of the ten roof rows (the three daylight rows included) arrives on the phone with example values; wording and layout reviewed | |
 | ☐ 5.3 | The phone's silent mode lets Wake me through | |
-| ☐ 5.4 | With **Send alerts** off, a critical **Test** still arrives | |
+| ☐ 5.4 | With **Send alerts** off the event rows grey out and nothing the roof raises is sent | |
 | ☐ 5.5 | MQTT only: the critical alert over MQTT carries the reason | |
 | ☐ 5.6 | Real roof events arrive in stages 6 and 7 (ticked there) | |
 
@@ -107,7 +107,7 @@ Print this page (the browser's print view drops the menus) and tick each box as 
 | | Check | Result |
 |---|---|---|
 | ☐ 7.1 | Unsafe with mount unparked: the weather hold counts (60 s, or the shortened test value), then the park request within 1 s; close 4 to 5 s after parked; **Unsafe: closing** and **Roof closed after unsafe weather** on the phone | |
-| ☐ 7.2 | N.I.N.A. closed: **Mount didn't park** at the timeout, no request for 5 min, roof stays open; also with **Send alerts** off | |
+| ☐ 7.2 | N.I.N.A. closed: **Mount didn't park** at the timeout, no request for 5 min, roof stays open; with **Send alerts** off nothing arrives | |
 | ☐ 7.3 | Stop during the close: stops, **Automatic close stopped**, nothing more; stop in the 4 s before the close: no close | |
 | ☐ 7.4 | After a stop, restart: still stood down, **Still:** alert; then safe and **Open**: armed again, unsafe starts a new run | |
 | ☐ 7.5 | Between the magnets, restart: **Roof needs a person**; unsafe: after the hold the roof closes slowly and **Roof closed from an unknown position** arrives with the magnet, a `timeout` fault without it | |
@@ -115,7 +115,7 @@ Print this page (the browser's print view drops the menus) and tick each box as 
 | ☐ 7.6a | Hall sensor unplugged, unsafe: **Roof needs a person** at once, one blind close for the move's limit, **Roof closed blind: check the roof**; no second one until the fault is cleared; with `roof.blindClose` off, nothing moves | |
 | ☐ 7.6b | N.I.N.A. closed, unsafe: **Can't close: N.I.N.A. unreachable, mount park unknown** repeating, roof stays open; opt-in close (if used) closes with the switches closed, not with one open | |
 | ☐ 7.6 | Flapping verdict: requests at most every 30 s, **Mount didn't park** still arrives | |
-| ☐ 7.7 | Roof alerts arrive with the master switch off and one channel on | |
+| ☐ 7.7 | Roof alerts arrive with Send alerts on; nothing arrives with it off | |
 | ☐ 7.8 | During the wait for park: restart, firmware upload, web UI upload, WiFi change answer `409`; after Stop they are accepted; with the router off they work from the hotspot | |
 | ☐ 7.9 | Hotspot on: open answers `409 hotspot`; close and stop work | |
 | ☐ 7.10 | WiFi change with the roof open: a close waits, then starts (15 s at most); MQTT save with broker down answers in 1 s | |
@@ -176,7 +176,7 @@ Between steps: park, close, present the closed magnet, so the stand-down and the
 
 | | Check | Result |
 |---|---|---|
-| ☐ 11.1 | An alert reached the phone (stage 5), and the critical events in the dry runs (stages 7 and 8); critical alerts arrived with **Send alerts** off, which is now back on | |
+| ☐ 11.1 | An alert reached the phone (stage 5), and the critical events in the dry runs (stages 7 and 8); nothing arrived with **Send alerts** off, which is now back on | |
 | ☐ 11.2 | The dry run passed with the motor disconnected (stage 7) and attended on the real roof (8.11); `park.timeoutSeconds` a little above the mount's longest park | s |
 | ☐ 11.3 | Password protection on; settings backed up; values recorded below | |
 | ☐ 11.4 | After an hour or more: `maxWatchdogBeatAgeMs` under 50, `maxStepGapMs` near 20, `watchdogTrips` 0, `stackFree.roof` above 2048 | / / / |

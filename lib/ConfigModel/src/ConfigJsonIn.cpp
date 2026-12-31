@@ -566,10 +566,10 @@ namespace SQM
         if (reader.strict() && isBlank(cfg.wifi.ssid) && !isBlank(previousSsid))
             return setError(errorOut, "WiFi network can't be blank; use WiFi setup to change networks");
 
-        // Stored settings (not strict): a critical alert setting that is too
-        // low or silent is raised, never a reason to drop the alerts (spec 007).
+        // Stored settings (not strict): a level out of range is brought into
+        // it, never a reason to drop the alerts (spec 007).
         if (!reader.strict())
-            cfg.alerts.raiseCriticalToMinimum();
+            cfg.alerts.clampEventLevels();
         if (!(reader.strict() ? cfg.validate(errorOut) : cfg.validateLoaded(errorOut)))
             return false;
         return !preserveSecretPlaceholders || validateIncoming(cfg, errorOut);

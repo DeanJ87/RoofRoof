@@ -25,6 +25,9 @@ namespace SQM
     };
     constexpr size_t ALERT_CHANNEL_COUNT = 4;
     constexpr uint8_t ALERT_CHANNELS_ALL = 0x0F;
+    // Or'ed into dispatch()'s channel mask: a person's test notification, which
+    // the master switch doesn't hold (see AlertDispatcher::setLiveChannels).
+    constexpr uint8_t ALERT_PERSON_TEST = 0x80;
 
     inline uint8_t alertChannelBit(AlertChannel channel)
     {
@@ -121,6 +124,7 @@ namespace SQM
         // per-channel test notifications); channels disabled in `cfg` are
         // never used, test or not. A channel switched on but blocked is
         // recorded as skipped with the reason and nothing is attempted.
+        // ALERT_PERSON_TEST in `channelMask`: a person's test notification.
         // Returns the stored record's id (0 if it couldn't be stored).
         uint32_t dispatch(
             const Alerts::Alert &alert,
@@ -128,6 +132,17 @@ namespace SQM
             const std::string &deviceName,
             uint8_t channelMask = ALERT_CHANNELS_ALL,
             const ChannelBlocks &blocked = ChannelBlocks{});
+
+        // Alerts off means off: the channels that may still send (the master
+        // switch on and the channel switched on), set by the main loop every
+        // pass. A delivery the alert task hasn't started on a channel that
+        // went off is skipped, not sent (a person's test excepted: it goes to
+        // the channels switched on even with the master switch off). Any task.
+        void setLiveChannels(uint8_t mask) { liveChannels.store(mask); }
+        // Main loop only: Pushover is asked to stop repeating every emergency
+        // (wake me) sent with this app token (Delivery::pushoverCancelRequest),
+        // through the alert task.
+        void cancelPushoverEmergencies(const std::string &appToken);
 
         // Spec 045: each recent alert, newest first, under the lock: no copy
         // of the list (it was copied onto the heap for every read). `visit`
@@ -153,6 +168,10 @@ namespace SQM
         bool idle() const;
         // Spec 053: the HTTPS deliveries' counters. Any task.
         AlertDeliveryStats deliveryStats() const;
+        // The least stack the alert task has had left, bytes (0: it hasn't
+        // run). Counted by the task itself: its handle is never kept, as the
+        // task deletes itself when idle. Any task.
+        uint32_t stackLeastBytes() const { return stackLeast.load(); }
 
         static constexpr size_t MAX_RECORDS = 20;
         static constexpr size_t QUEUE_LENGTH = 8;
@@ -192,7 +211,9 @@ namespace SQM
             JobChannels cfg;
             std::string deviceName;
             uint8_t channelMask;
-            bool critical; // Alerts::isCritical: keeps its place in a full queue
+            bool critical;                // Alerts::isCritical: keeps its place in a full queue
+            bool cancelEmergency = false; // not an alert: Pushover's cancel of the emergencies
+            bool personTest = false;      // a person's test notification
         };
 
         static void taskEntry(void *arg);
@@ -228,6 +249,7 @@ namespace SQM
         std::atomic<uint32_t> lastFreeBefore{0};
         std::atomic<uint32_t> lastLargestBefore{0};
         std::atomic<uint32_t> lastFreeDuring{0};
+        std::atomic<uint8_t> liveChannels{ALERT_CHANNELS_ALL};
         std::atomic<bool> taskRunning{false};
         std::atomic<bool> delivering{false};
         SemaphoreHandle_t mutex = nullptr;

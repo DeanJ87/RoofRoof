@@ -466,10 +466,25 @@
       }
     },
     {
-      "name": "roof events: the non-critical ones wait for alerts (the critical two are sent anyway and aren't listed)",
+      "name": "roof events wait for alerts, the critical ones too (alerts off means off)",
       "config": {},
       "facts": {},
       "expect": {
+        "alerts.events.mount_not_parked.level": {
+          "state": "inactive",
+          "id": "D-04",
+          "reason": "alerts-off"
+        },
+        "alerts.events.roof_not_closed.level": {
+          "state": "inactive",
+          "id": "D-04",
+          "reason": "alerts-off"
+        },
+        "alerts.events.needs_person.level": {
+          "state": "inactive",
+          "id": "D-04",
+          "reason": "alerts-off"
+        },
         "alerts.events.move_fault.level": {
           "state": "inactive",
           "id": "D-04",
@@ -505,6 +520,9 @@
           "events": {
             "roof_closed": {
               "level": 0
+            },
+            "needs_person": {
+              "level": 0
             }
           }
         }
@@ -513,6 +531,14 @@
       "expect": {
         "alerts.events.move_fault.level": {
           "state": "active",
+          "id": "D-04"
+        },
+        "alerts.events.mount_not_parked.level": {
+          "state": "active",
+          "id": "D-04"
+        },
+        "alerts.events.needs_person.level": {
+          "state": "off",
           "id": "D-04"
         },
         "alerts.events.roof_closed.level": {

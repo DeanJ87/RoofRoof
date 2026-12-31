@@ -44,8 +44,18 @@ export interface EffectiveReport {
 export { FIX_LABEL, REASONS } from './settingsDepReasons';
 
 const EVENT_KEYS: AlertEventKey[] = ['client_lost', 'client_back', 'client_disconnected'];
-// The roof's non-critical events need alerts on; the critical two don't (spec 007).
-const ROOF_EVENT_KEYS: AlertEventKey[] = ['move_fault', 'supply_low', 'unsafe_closing', 'roof_closed', 'safety_lost', 'nina_lost'];
+// The roof's events need alerts on, the critical ones too: alerts off means off.
+const ROOF_EVENT_KEYS: AlertEventKey[] = [
+  'mount_not_parked',
+  'roof_not_closed',
+  'needs_person',
+  'move_fault',
+  'supply_low',
+  'unsafe_closing',
+  'roof_closed',
+  'safety_lost',
+  'nina_lost',
+];
 // The daylight events need alerts on and daylight on (spec 013).
 const DAYLIGHT_EVENT_KEYS: AlertEventKey[] = ['daylight_open', 'daylight_closed', 'daylight_unknown'];
 

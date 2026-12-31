@@ -229,6 +229,13 @@ namespace SQM
                          (channel == AlertChannel::Webhook && isHttps(job.cfg.webhookUrl));
         for (;;)
         {
+            // Alerts off means off: a channel switched off (or the master
+            // switch) since this was queued, or while it waited, sends nothing.
+            if (!job.cancelEmergency && !job.personTest && (liveChannels.load() & alertChannelBit(channel)) == 0)
+            {
+                setStatus(job.recordId, channel, DeliveryStatus::Skipped, "Alerts switched off");
+                return;
+            }
             if (!NetState::online())
             {
                 setStatus(job.recordId, channel, DeliveryStatus::Skipped, "Not connected to a network");
@@ -355,6 +362,9 @@ namespace SQM
 
     bool AlertDispatcher::post(const Job &job, AlertChannel channel, std::string &detail, uint32_t &freeDuring)
     {
+        if (job.cancelEmergency)
+            return httpPost(
+                Delivery::pushoverCancelRequest(job.cfg.pushoverAppToken), TlsTrust{false, PUSHOVER_ROOT_CA_PEM}, detail, freeDuring);
         if (channel == AlertChannel::Pushover)
         {
             const Delivery::HttpRequest request = Delivery::pushoverRequest(

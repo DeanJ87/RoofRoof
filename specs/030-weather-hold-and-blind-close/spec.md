@@ -6,6 +6,14 @@
 
 **Status**: Draft
 
+> **Amended 2026-12-31 (owner decision; constitution 12.6.0).** Alerts off means off: with the
+> alerts master switch (**Send alerts**, `alerts.enabled`) off, nothing is sent on any channel, the
+> critical roof alerts included; they are still raised, logged, shown on the status and listed under
+> Recent alerts. Turning alerts (or the Pushover channel) off cancels the Pushover emergencies the
+> device started. Every event's level is the owner's choice, 0 (off) to 4 (wake me), the critical
+> ones included; only the test box alert is capped at urgent. Where this spec says a critical alert
+> goes out past the master switch, or is "urgent" or "wake me" only, this amendment replaces it.
+
 ## Context
 
 Live testing on the real roof (after specs 027 and 028) found that the roof reacts too fast to a

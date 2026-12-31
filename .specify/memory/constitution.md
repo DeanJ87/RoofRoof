@@ -1,6 +1,27 @@
 <!--
 Sync Impact Report
-- Version: 12.4.0 -> 12.5.0 (MINOR: Platform Constraints add a second board family, the Waveshare
+- Version: 12.5.0 -> 12.6.0 (MINOR: Principle III gains a rule for what
+  "raise a critical alert" means against the owner's alert switches. Raising is unchanged: every
+  critical alert I-III require is still raised, logged, kept in the recent alerts and shown on the
+  status. Delivery past the alerts master switch was never a principle rule, only a spec rule
+  (spec 005 FR-014, spec 007 FR-004), and the owner has rejected it.)
+- Modified: III. Unsafe Ends Closed. New: **alerts off means off**. With the alerts master switch
+  off, nothing is sent on any channel, the critical roof alerts included; an event whose level the
+  owner set to off is raised but not sent; every event's level is the owner's choice (the test box
+  alert stays at most urgent). Switching alerts or Pushover off cancels the Pushover emergencies
+  the device started. A device that keeps restarting doesn't repeat the restart's needs-a-person
+  alert for the same cause within the reminder interval.
+- Risk: with alerts off, or a critical event's level off, a roof left open in the rain, a mount that
+  didn't park or a roof that needs a person reaches nobody; only the status, the banner, the log
+  and the recent alerts show it. The settings say so beside the switch and in the docs.
+- Why: the owner's direction, given twice (2026-12-31): turning alerts off must stop every alert;
+  the owner wants to choose any level for any event.
+- Templates: no change. Docs: docs/user-guide/alerts.md, docs/hardware/commissioning.md,
+  docs/hardware/commissioning-checklist.md, docs/user-guide/close-on-unsafe.md,
+  docs/user-guide/test-box.md, docs/user-guide/configuration.md, docs/api/rest.md,
+  specs/005-close-on-unsafe/spec.md, specs/007-roof-alerts/spec.md, specs/022-test-box-bypass/spec.md,
+  specs/030-weather-hold-and-blind-close/spec.md.
+- Earlier: 12.4.0 -> 12.5.0 (MINOR: Platform Constraints add a second board family, the Waveshare
   ESP32-S3-ETH on the RoofRoof carrier v2.0, with its own build and partition layout; Principle I
   gains a supply rule for switching the motor outputs on. Principles I-III are not relaxed.)
 - Modified: Platform Constraints. Two builds instead of one image: the classic ESP32 build (DevKit,
@@ -833,6 +854,13 @@ Doubt about the weather MUST resolve to "unsafe".
     person stopped it, with that person still at the roof.
 - Alerts, MQTT and the web UI report the verdict. They MUST never be able to change it, or the
   motion decisions taken from it.
+- **Alerts off means off** (12.6.0). Raising a critical alert means it is logged, kept in the recent
+  alerts and shown on the status, always. It is sent to the channels switched on past the alert
+  pause, the send mode and the start-up grace, but never while the owner's alerts master switch is
+  off or the event's level is off: the owner's switches are final. Every event's level is the
+  owner's choice; the test box alert is at most urgent. Switching alerts off cancels the repeating
+  emergencies the device started. Risk: with alerts off a critical condition reaches nobody but the
+  status, the banner and the log.
 - Every unsafe reason, fault and refusal MUST state the measured value and the limit, or the
   input that failed (`Supply 10.9 V < 11.5 V`, `Park switch open`, `N.I.N.A. not responding`).
 - **Test-box exception.** With no weather source configured at all, the same owner-set test-box
@@ -1042,4 +1070,4 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
   admit no such exception.
 - Each PR description notes which principles the change touches and how they were satisfied.
 
-**Version**: 12.5.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-23
+**Version**: 12.6.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-31

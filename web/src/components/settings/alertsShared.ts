@@ -71,11 +71,7 @@ const soundLabel = (sound: string) =>
     : sound === 'vibrate'
       ? t('settings.alerts.vibrateOnly')
       : `${sound[0].toUpperCase()}${sound.slice(1)}${LONG_SOUNDS.has(sound) ? ' (long)' : ''}`;
-// The critical roof events can't be silent or vibrate only (spec 007).
-export const SILENT_SOUNDS = ['none', 'vibrate'];
-export const soundOptions = (current: string, defaultLabel: string, audibleOnly = false) =>
-  allSoundOptions(current, defaultLabel).filter((option) => !audibleOnly || !SILENT_SOUNDS.includes(option.value));
-const allSoundOptions = (current: string, defaultLabel: string) => [
+export const soundOptions = (current: string, defaultLabel: string) => [
   { value: '', label: defaultLabel },
   ...(current && !PUSHOVER_SOUNDS.includes(current) ? [current] : [])
     .concat(PUSHOVER_SOUNDS)
@@ -126,18 +122,11 @@ const VAR_HELP: Record<string, string> = {
 const CLIENT_VAR_HELP: Record<string, string> = { device: t('settings.alerts.theAlpacaDevice') };
 const CLIENT_EVENTS: AlertEventKey[] = ['client_lost', 'client_back', 'client_disconnected'];
 
-// The roof's critical events (spec 007): only urgent or wake me, and sent
-// whatever the master switch, the pause or the start-up grace say.
-export const CRITICAL_EVENTS: AlertEventKey[] = ['mount_not_parked', 'roof_not_closed', 'needs_person'];
-export const isCriticalEvent = (key: AlertEventKey) => CRITICAL_EVENTS.includes(key);
-export const CRITICAL_LEVEL_OPTIONS = LEVEL_OPTIONS.filter((option) => Number(option.value) >= 3);
-// Spec 022: the test box alert's level is never off, and never wake me (an emergency).
+// Every level for every event, the roof's critical ones included (owner
+// decision 2026-12-31); spec 022: the test box alert is never wake me (an
+// emergency that repeats for an hour).
 export const levelOptionsFor = (key: AlertEventKey) =>
-  isCriticalEvent(key)
-    ? CRITICAL_LEVEL_OPTIONS
-    : key === 'test_box'
-      ? LEVEL_OPTIONS.filter((option) => Number(option.value) >= 1 && Number(option.value) <= 3)
-      : LEVEL_OPTIONS;
+  key === 'test_box' ? LEVEL_OPTIONS.filter((option) => Number(option.value) <= 3) : LEVEL_OPTIONS;
 
 export const varHelp = (key: AlertEventKey, name: string) =>
   (CLIENT_EVENTS.includes(key) ? CLIENT_VAR_HELP[name] : undefined) ?? VAR_HELP[name];
