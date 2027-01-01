@@ -142,8 +142,9 @@ Moves 45-62 on the S3 board (firmware 0.1.0+dev.64277ae, `GET /api/diag/moves`).
 - **FR-016** (a web Open accepted during the armed close after a restart, then closed again at
   once; constitution 12.7.0). Every Open but the automatic close's is refused while the automatic
   close is armed and the weather reads safe, with "Weather hold: 40 s left. ..." (reason
-  `closeArmed`); `roof.weatherHold.clearSeconds` gives the seconds, and the Roof card says **Open:
-  Weather hold**. The log's "Close sequence started: safe" now names the trigger: "weather hold
+  `closeArmed`); `roof.weatherHold.clearSeconds` gives the seconds, and the web UI shows the refusal. (A
+  pre-emptive "Open: Weather hold" line on the Roof card was built and taken out: the classic
+  board's web UI is at its LittleFS limit, SIZE-02, with 15 B to spare.) The log's "Close sequence started: safe" now names the trigger: "weather hold
   (the weather reads safe but hasn't been safe for 60 s: 40 s left)", with ", armed by an attempt
   restored after a restart" when it was. The start-up window's missing reading stays doubt, held
   like any other reason (constitution III, spec 030), so it starts a close only when no reading

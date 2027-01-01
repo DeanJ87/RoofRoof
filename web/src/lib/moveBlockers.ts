@@ -45,7 +45,6 @@ const BAD = ['fault', 'cannotMove', 'hallRail'];
 // Spec 034: the Roof card's short label, where the title is longer than a few words.
 const SHORT: Record<string, MessageKey> = {
   fault: 'roof.state.fault',
-  weatherHeld: 'move.short.weatherHeld',
   daylight: 'move.short.daylight',
   park: 'roof.reason.notParked',
   supply: 'diagnostics.fault.supplyLow',
@@ -143,19 +142,6 @@ const weatherBlocker = (roof: RoofStatus): Blocker | null => {
   return { ...blocker, short: t(unsafe ? 'move.short.weather' : 'move.short.weatherUnknown') };
 };
 
-// Fix 054: the weather reads safe again, but the automatic close is still armed (the weather hold fired):
-// the device refuses an Open, which the close would undo at once, until the hold clears.
-const weatherHeldBlocker = (roof: RoofStatus): Blocker | null => {
-  const hold = roof.weatherHold;
-  if (roof.weather !== 'safe' || !hold?.fired || !hold.clearSeconds) return null;
-  return make(
-    'weatherHeld',
-    t('move.weatherHeld', { seconds: formatNumber(hold.clearSeconds, 0) }),
-    t('move.weatherHeldWhy'),
-    t('move.clears.weatherHeld'),
-  );
-};
-
 const daylightBlocker = (roof: RoofStatus): Blocker | null =>
   roof.daylight?.closes
     ? make(
@@ -223,7 +209,6 @@ export const moveBlockers = (roof: RoofStatus | null | undefined, action: MoveAc
   if (action === 'move' && !roof.fault) found.push(closePhaseBlocker(roof, ctx));
   found.push(busyBlocker(roof, action));
   if (action !== 'close') found.push(weatherBlocker(roof), daylightBlocker(roof));
-  if (action === 'open') found.push(weatherHeldBlocker(roof)); // fix 054: the device refuses it too
   found.push(parkBlocker(roof)); // spec 027: Open needs the park too
   found.push(supplyBlocker(roof), hallBlocker(roof));
   return found.filter((item): item is Blocker => item !== null);

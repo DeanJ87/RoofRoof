@@ -128,7 +128,7 @@ the close's start waits.
   weather and would close the roof again at once: an imaging app can't open it until the weather has
   been safe for 60 s`; a person's says "the roof can't open"): accepted, the roof would start and
   the close would send it back within a second. An open waiting for the park ends the same way. The
-  Roof card says **Open: Weather hold**, and the move dialog the seconds left. With the weather
+  web UI shows the refusal with the seconds left. With the weather
   unsafe again the weather check refuses it instead, and a person's confirmed open past the weather
   empties the hold, as below.
 - **A silent SQMeter.** A weather source turns stale after `safety.staleSeconds` (30 s by default)
