@@ -190,7 +190,7 @@ Moves 45-62 on the S3 board (firmware 0.1.0+dev.64277ae, `GET /api/diag/moves`).
 - Platform Constraints (12.5.0): two builds, two layouts, the S3 column, ADC2 for current sense.
 - V: the rules are pure (`lib/BoardLogic`, `lib/DriverLogic`, `lib/RoofIoLogic/StatusLed`,
   `lib/FirmwareImage`) and native-tested.
-- VI: both images fit their slots (classic 93.2 %, S3 40.5 %); guards on internal RAM on the S3.
+- VI: both images fit their slots (classic 93.4 %, S3 40.6 % after the fix-054 field fixes); guards on internal RAM on the S3.
 - IX: the docs in the same PR.
 
 ## Tests
