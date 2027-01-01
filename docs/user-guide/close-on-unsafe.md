@@ -34,7 +34,7 @@ a wet telescope can be dried, a crushed one can't be fixed.
 <!-- diagram: DIA-22
 sources: lib/CloseSequenceLogic/src/CloseSequence.cpp lib/CloseSequenceLogic/src/CloseSequenceEnds.cpp lib/CloseSequenceLogic/src/CloseSequenceDaylight.cpp lib/CloseSequenceLogic/src/CloseSequenceLapse.cpp lib/CloseSequenceLogic/src/CloseSequenceRestore.cpp lib/CloseSequenceLogic/src/WeatherHold.cpp lib/CloseSequenceLogic/src/NinaLost.cpp lib/CloseSequenceLogic/include/CloseSequence.h
 blocking: true
-fingerprint: c0a354646c61f349
+fingerprint: 33043e5794c46cc8
 -->
 <figure class="diagram" markdown>
 
@@ -122,12 +122,15 @@ the close's start waits.
   the hold. Once the close is wanted, it stays wanted until then, so a verdict that flaps every 5 s
   reaches the hold in about two minutes, starts one close, and doesn't call it off at each safe
   moment. The roof never reopens by itself: N.I.N.A. opens it.
-- **No open while the close is wanted** (spec 052). Until the clear spell has passed, an Open from
-  an imaging app or MQTT is refused with the seconds left (`The automatic close is still armed after
-  unsafe weather and would close the roof again at once: an imaging app can't open it until the
-  weather has been safe for 60 s (42 s left)`): accepted, the roof would start and the close would
-  send it back within a second. An open waiting for the park ends the same way. A person's Open
-  from the web UI isn't refused for this.
+- **No open while the close is wanted** (spec 052; constitution 12.7.0 for a person's). Until the
+  clear spell has passed, an Open from the web UI, the REST API, an imaging app or MQTT is refused
+  with the seconds left (`Weather hold: 42 s left. The automatic close is still armed after unsafe
+  weather and would close the roof again at once: an imaging app can't open it until the weather has
+  been safe for 60 s`; a person's says "the roof can't open"): accepted, the roof would start and
+  the close would send it back within a second. An open waiting for the park ends the same way. The
+  web UI shows the refusal with the seconds left. With the weather
+  unsafe again the weather check refuses it instead, and a person's confirmed open past the weather
+  empties the hold, as below.
 - **A silent SQMeter.** A weather source turns stale after `safety.staleSeconds` (30 s by default)
   without a good reply, and a stale, unreachable or unreadable source counts as unsafe like any
   other reason. So a SQMeter that goes quiet starts the close after the stale time plus the hold:
@@ -140,12 +143,15 @@ the close's start waits.
 - **A person's override.** An Open confirmed past the weather ([A person's confirmed open](#a-persons-confirmed-open))
   resets the hold, so the reasons it covers never start a close behind the person's back.
 - **After a restart.** A close that the restart restored mid-attempt carries on with the hold
-  already fired. After a plain start the hold is empty and the start-up window, while the sources
-  still read "waiting", counts as doubt and is held like the rest.
+  already fired, so an Open is refused until the weather has been safe for the hold; the log says
+  so ("Close sequence started: weather hold, armed by an attempt restored after a restart (the
+  weather reads safe but hasn't been safe for 60 s: 40 s left)"). After a plain start the hold is
+  empty and the start-up window, while the sources still read "waiting", counts as doubt and is
+  held like the rest: it starts a close only if no reading comes within the hold.
 
 The dashboard's Roof card shows the count under its **Weather** row while it runs ("Closing in 42 s
 unless it clears"), and the status has it as `roof.weatherHold` (`countedSeconds`, `leftSeconds`,
-`fired`).
+`fired`, and `clearSeconds`: once fired, the safe seconds still needed).
 
 ## The telescope moves only with the roof at an end
 
@@ -444,8 +450,8 @@ in 4:12 if it keeps raining", and the status's `closeRearmSeconds` counts down t
 (`closeRearmLapse` is `true`; Home Assistant's **Hold lapses in** shows the same seconds).
 
 When it lapses, the device logs it, sends the critical alert **Hold lapsed: closing because it's
-still raining** (or "... still unsafe") through the roof-not-closed event (never below Urgent, past
-the alert pause, sent again until a channel takes it), and arms the automatic close again. The
+still raining** (or "... still unsafe") through the roof-not-closed event (at its level, past
+the alert pause but not **Send alerts** off, sent again until a channel takes it), and arms the automatic close again. The
 close then starts at once and goes through every step and check as any other: a park request, the
 park confirmed, then the close; the roof never closes onto a mount that isn't confirmed parked. With the roof
 stopped part-way (a Stop usually leaves it there) the park is asked for only once the roof is at an
@@ -524,10 +530,11 @@ A wait for the park has no setting of its own: it uses the park time limit, the 
 The critical cases below are three alert events: **The mount doesn't park**
 (`mount_not_parked`), **The roof doesn't close** (`roof_not_closed`) and **Roof needs a person**
 (`needs_person`, the cases that need someone at the roof; [Alerts](alerts.md#roof-needs-a-person)). In
-**Settings → Alerts → Roof safety** you choose their level (**Urgent** or **Wake me**, default Wake
-me: Pushover emergency, ntfy `max`), sound and wording; they can't be switched off. They go to every
-alert channel that is switched on, even while alerts are paused or switched off as a whole: only the
-channels you have switched on are used, so set at least one up. An alert no channel took (WiFi down,
+**Settings → Alerts → Roof safety** you choose their level (any, Off to **Wake me**; default Wake
+me: Pushover emergency, ntfy `max`), sound and wording. They go to every alert channel that is
+switched on, even while alerts are paused; with **Send alerts** off, or their level Off, nothing is
+sent (alerts off means off). Only the channels you have switched on are used, so set at least one up
+and leave **Send alerts** on. An alert no channel took (WiFi down,
 the access point restarting, no internet, a failed send) is sent again after a minute, then at
 doubling gaps up to 30 minutes, until one does, a newer one of the same event replaces it or its
 condition has ended; a critical one is also kept over a restart or a power cut and sent again after it

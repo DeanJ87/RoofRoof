@@ -493,6 +493,41 @@ void test_other_unsafe_weather_from_sqmeter_is_still_held(void)
     TEST_ASSERT_EQUAL(1, r.tally.requests);
 }
 
+// Fix 054: "Close sequence started: safe" named the verdict at the time, not the
+// trigger. Once the weather reads safe again, the fired hold is named, with the
+// safe spell still needed and, after a restart, where it came from.
+void test_the_started_text_names_the_hold_not_safe(void)
+{
+    WeatherHold hold;
+    WeatherHold::Step step;
+    step.holdMs = 60000;
+    step.nowMs = T0;
+    step.weatherSafe = false;
+    hold.update(step);
+    TEST_ASSERT_EQUAL_STRING("unsafe: cloud", startedCause(false, "unsafe: cloud", hold, false).c_str());
+    for (int i = 0; i < 61; ++i)
+    {
+        step.nowMs += 1000;
+        hold.update(step);
+    }
+    TEST_ASSERT_TRUE(hold.fired());
+    step.weatherSafe = true;
+    step.nowMs += 1000;
+    hold.update(step); // 1 s of safe weather counted
+    for (int i = 0; i < 19; ++i)
+    {
+        step.nowMs += 1000;
+        hold.update(step);
+    }
+    TEST_ASSERT_EQUAL_STRING(
+        "weather hold (the weather reads safe but hasn't been safe for 60 s: 40 s left)", startedCause(true, "safe", hold, false).c_str());
+    TEST_ASSERT_EQUAL_STRING(
+        "weather hold, armed by an attempt restored after a restart (the weather reads safe but hasn't been safe for 60 s: 40 s left)",
+        startedCause(true, "safe", hold, true).c_str());
+    WeatherHold clear;
+    TEST_ASSERT_EQUAL_STRING("safe", startedCause(true, "safe", clear, false).c_str()); // not fired: the text as it was
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -517,5 +552,6 @@ int main(int, char **)
     RUN_TEST(test_hold_zero_is_the_old_behaviour);
     RUN_TEST(test_an_override_resets_the_hold);
     RUN_TEST(test_an_override_after_the_hold_fired_ends_it);
+    RUN_TEST(test_the_started_text_names_the_hold_not_safe);
     return UNITY_END();
 }

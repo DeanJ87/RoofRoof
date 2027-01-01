@@ -587,6 +587,23 @@ Each spec lists its scope, the spec it's built on, and what it leaves out.
   soak); MQTT alerts off the main loop (PubSubClient isn't thread-safe); the roof task's own
   serial logging (research R3).
 
+### 054 The ESP32-S3-ETH on the carrier v2.0 (base: main after 053)
+
+- **Scope:**
+  - Constitution 12.5.0 (Platform Constraints, I): a second build, `esp32s3eth` (ESP32-S3R8, 16 MB
+    flash, 8 MB octal PSRAM, W5500), with its own layout `s3e16`; each build refuses the other's
+    image. The board `esp32-s3-eth`, the preset `s3eth-carrier-v2` and the analog preset of the same
+    name, with the S3's pin facts and rules (flash, PSRAM, USB, UART0, W5500, on-module pins and
+    straps refused; supply and Hall on ADC1; current sense on ADC1 or ADC2) and a chip check both
+    ways. The W5500 through ESP-IDF's driver (SPI2, INT on GPIO10, PSRAM-held frames copied to
+    internal memory). ADC2 current sense only in the Ethernet only mode, unreadable with the radio
+    on. The supply start gate (outputs never switched on from off below `roof.minSupplyVolts`, all
+    boards). The RGB status LED on GPIO42 (`ui.statusLedPercent`). Memory guards on internal RAM on
+    the S3. CI builds both S3 envs.
+- **Out of scope:** the camera connector; the AUX input (GPIO41); a W5500 found by probing (the S3
+  build assumes its board); PSRAM for mbedTLS (`CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC`, needs a soak);
+  a translated UI.
+
 ## Merge order
 
 ```text

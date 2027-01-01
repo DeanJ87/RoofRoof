@@ -184,15 +184,13 @@ namespace SQM
         // web UI counts them), not UTF-8 bytes.
         static bool templateFits(const std::string &title, const std::string &message);
         // The roof (spec 007). The first two, and spec 030's needs_person, are
-        // critical: their level is 3 (urgent) or 4 (wake me), never lower.
-        static constexpr uint8_t MIN_CRITICAL_LEVEL = 3;
-        // A Pushover sound that makes a noise: not "none" (silent) or
-        // "vibrate"; the critical events can't use those.
-        static bool audibleSound(const std::string &sound) { return sound != "none" && sound != "vibrate"; }
-        // Settings read back from NVS: a critical event below urgent, or
-        // silent, is raised to urgent with the default sound rather than
-        // refused, so its channels aren't lost with it.
-        void raiseCriticalToMinimum();
+        // critical: past the pause and the grace (never the master switch).
+        // Every event's level is the owner's choice, 0 (off) to 4 (wake me),
+        // the critical ones included (owner decision 2026-12-31); only the
+        // test box alert is capped (MAX_TEST_BOX_LEVEL).
+        // Settings read back from NVS: a level out of range is brought into
+        // it rather than refused, so the channels aren't lost with it.
+        void clampEventLevels();
         EventSetting mountNotParked;
         EventSetting roofNotClosed;
         EventSetting needsPerson; // spec 030: the roof needs a person (critical)
@@ -213,9 +211,8 @@ namespace SQM
         EventSetting daylightUnknown;
         EventSetting ninaLost; // spec 027: N.I.N.A. can't be read
         // Spec 022: a test-box bypass came into effect, or is in effect after a
-        // boot. Level 1 (quiet) to 4: never off (MIN_TEST_BOX_LEVEL).
+        // boot. Level 0 (off) to 3 (urgent): never wake me (MAX_TEST_BOX_LEVEL).
         EventSetting testBox;
-        static constexpr uint8_t MIN_TEST_BOX_LEVEL = 1;
         static constexpr uint8_t MAX_TEST_BOX_LEVEL = 3; // never wake me (a Pushover emergency)
 
         // When alerts are sent: any time (unless paused), or only while an
@@ -392,6 +389,7 @@ namespace SQM
     struct UiConfig
     {
         bool confirmOpenClose = false; // Open and Close ask first; Stop never does
+        uint8_t statusLedPercent = 10; // spec 054: the S3 carrier's RGB LED, % of full drive (0 off, at most 15)
     };
 
     // The observing site, for the sun's altitude (spec 013; SQMeter's names,
@@ -550,7 +548,7 @@ namespace SQM
         // a divider or trim is checked against them, so it can't defeat one.
         Board::AnalogGates analogGates() const;
         // `requireWt32`: the device has seen a LAN8720, so only the WT32-ETH01 board is allowed.
-        bool validatePins(bool psram, std::string *error = nullptr, bool requireWt32 = false) const;
+        bool validatePins(bool psram, std::string *error = nullptr, bool requireWt32 = false, Board::Chip chip = Board::Chip::Esp32) const;
         // validate() plus the rules a change from the UI/API also meets (host and
         // URL forms, Pushover key format): what a change synced from SQMeter must pass (spec 020).
         bool validateChange(std::string *error = nullptr) const;

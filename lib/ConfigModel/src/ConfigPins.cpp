@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <utility>
+#include <vector>
 
 namespace SQM
 {
@@ -29,16 +30,18 @@ namespace SQM
                 }
             }
 
-            void writeBoards(JsonArray out)
+            void writeBoards(JsonArray out, Board::Chip chip)
             {
-                for (Board::BoardId board : {Board::BoardId::Esp32Devkit, Board::BoardId::Wt32Eth01})
+                for (Board::BoardId board : {Board::BoardId::Esp32Devkit, Board::BoardId::Wt32Eth01, Board::BoardId::Esp32S3Eth})
                 {
-                    const Board::Facts facts = Board::facts(board, false);
+                    if (Board::boardChip(board) != chip)
+                        continue;
+                    const Board::Facts facts = Board::facts(board, false, Board::boardChip(board));
                     JsonObject item = out.createNestedObject();
                     item["board"] = Board::boardName(board);
                     JsonArray ethernet = item.createNestedArray("ethernet");
                     JsonArray header = item.createNestedArray("header");
-                    for (unsigned pin = 0; pin < 40; ++pin)
+                    for (unsigned pin = 0; pin < 49; ++pin)
                     {
                         if (Board::Facts::has(facts.ethernet, pin))
                             ethernet.add(pin);
@@ -47,6 +50,14 @@ namespace SQM
                     }
                 }
             }
+            // The analog presets of the chip's boards (spec 054).
+            std::vector<Board::AnalogPreset> analogPresetsFor(Board::Chip chip)
+            {
+                if (chip == Board::Chip::Esp32S3)
+                    return {Board::AnalogPreset::S3EthCarrierV2};
+                return {Board::AnalogPreset::DevkitBench, Board::AnalogPreset::Wt32CarrierV11};
+            }
+
             void writeAnalogIssues(JsonArray out, const Board::AnalogConfig &analog, const Board::AnalogGates &gates, bool &valid)
             {
                 for (const Board::AnalogIssue &issue : Board::checkAnalog(analog, gates))
@@ -74,7 +85,7 @@ namespace SQM
             bool analogValid = true;
             writeAnalogIssues(out.createNestedArray("analogIssues"), view.analog, view.gates, analogValid);
             JsonArray analogPresets = out.createNestedArray("analogPresets");
-            for (Board::AnalogPreset preset : {Board::AnalogPreset::DevkitBench, Board::AnalogPreset::Wt32CarrierV11})
+            for (Board::AnalogPreset preset : analogPresetsFor(view.chip))
                 writeAnalog(analogPresets.createNestedObject(), Board::analogPreset(preset));
             out["board"] = Board::boardName(view.board);
             // FR-034: with no board chosen, what the boot probe found (null: it couldn't run).
@@ -83,9 +94,11 @@ namespace SQM
             else
                 out["detected"] = nullptr;
             JsonArray presets = out.createNestedArray("presets");
-            for (Board::Preset preset : {Board::Preset::Devkit, Board::Preset::Wt32CarrierV1})
-                write(presets.createNestedObject(), Board::presetMap(preset));
-            writeBoards(out.createNestedArray("boards"));
+            for (Board::Preset preset : {Board::Preset::Devkit, Board::Preset::Wt32CarrierV1, Board::Preset::S3EthCarrierV2})
+                if (Board::boardChip(Board::presetBoard(preset)) == view.chip)
+                    write(presets.createNestedObject(), Board::presetMap(preset));
+            writeBoards(out.createNestedArray("boards"), view.chip);
+            out["chip"] = view.chip == Board::Chip::Esp32S3 ? "esp32s3" : "esp32";
         }
 
         void writeValidation(
@@ -227,7 +240,7 @@ namespace SQM
                 Board::AnalogPreset preset = Board::AnalogPreset::Custom;
                 const char *name = in["preset"].is<const char *>() ? in["preset"].as<const char *>() : "";
                 if (!Board::parseAnalogPreset(name, preset))
-                    return setError(error, "Analog: preset must be devkit-bench, wt32-carrier-v1.1 or custom");
+                    return setError(error, "Analog: preset must be devkit-bench, wt32-carrier-v1.1, s3eth-carrier-v2 or custom");
                 // A named preset sets every value first; values sent with it are applied on top.
                 if (Board::isNamed(preset))
                     a = Board::analogPreset(preset);
@@ -259,7 +272,7 @@ namespace SQM
                 Board::Preset preset = Board::Preset::Custom;
                 const char *name = in["preset"].is<const char *>() ? in["preset"].as<const char *>() : "";
                 if (!Board::parsePreset(name, preset))
-                    return setError(error, "Pins: preset must be devkit, wt32-carrier-v1, custom or unset");
+                    return setError(error, "Pins: preset must be devkit, wt32-carrier-v1, s3eth-carrier-v2, custom or unset");
                 if (Board::isNamed(preset))
                 {
                     // The pull-ups aren't part of a preset: they stay.
@@ -275,7 +288,7 @@ namespace SQM
             {
                 const char *name = in["board"].is<const char *>() ? in["board"].as<const char *>() : "";
                 if (!Board::parseBoard(name, map.board))
-                    return setError(error, "Pins: board must be esp32-devkit or wt32-eth01");
+                    return setError(error, "Pins: board must be esp32-devkit, wt32-eth01 or esp32-s3-eth");
             }
             for (size_t i = 0; i < Board::FUNCTION_COUNT; ++i)
             {

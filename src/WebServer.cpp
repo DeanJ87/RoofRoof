@@ -312,7 +312,7 @@ namespace SQM
         localClock(clock.time, clock.date);
         const Core::TestWording wording{pendingTest.level, pendingTest.sound, pendingTest.title, pendingTest.message};
         const Alerts::Alert test = Core::buildTestAlert(pendingTest.sample, wording, Core::AlertSources{cfg}, clock);
-        alertDispatcher->dispatch(test, cfg.alerts, cfg.deviceName, pendingTest.mask, channelBlocks());
+        alertDispatcher->dispatch(test, cfg.alerts, cfg.deviceName, pendingTest.mask | ALERT_PERSON_TEST, channelBlocks());
     }
 
     void WebServer::handle()

@@ -113,7 +113,7 @@ Settings (WiFi, thresholds, alert channels) live in NVS, a separate partition fr
 <!-- diagram: DIA-08
 sources: src/WebServerUpdates.cpp#firmwareUploadChunk src/WebServerUpdates.cpp#firmwareUploadEnd src/WebServerUpdates.cpp#WebServer::handleFirmwareUploadDone lib/FirmwareImage/ src/FirmwareMarker.cpp
 blocking: false
-fingerprint: ca36807ef8333982
+fingerprint: 8fc4f57ed137b686
 -->
 <figure class="diagram" markdown>
 

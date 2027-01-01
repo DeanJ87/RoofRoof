@@ -35,9 +35,33 @@ namespace SQM
             uint64_t remindMs = REMIND_MS; // autoClose.remindMinutes
         };
 
+        // What a needs-person alert was about: 0 nothing; 1 the controller
+        // didn't start; 2 the position unknown; 3 the roof not closed after a
+        // restart; 0x40 | the fault kind for a latched fault. The same cause
+        // again within the reminder interval is not a new alert.
+        uint8_t needsPersonCause(const RoofIo::Snapshot &roof, bool roofStarted);
+
+        // The last needs-person alert, kept across a restart (the firmware
+        // keeps it in RTC memory, which a crash or a reset doesn't clear): a
+        // device that keeps restarting raises the restart alert for a cause
+        // once per reminder interval, not at every start. Monotonic time only:
+        // the clock is rarely set when the restart is judged.
+        struct KeptNeedsPerson
+        {
+            uint8_t cause = 0;  // needsPersonCause() of the last alert; 0: none kept
+            uint32_t ageMs = 0; // how long ago it was raised (time running only)
+        };
+        // A check word so memory left random by a power cut isn't taken for a record.
+        uint32_t keptNeedsPersonCheck(const KeptNeedsPerson &kept);
+
         class NeedsPerson
         {
         public:
+            // Before the first step(): the alert kept from before the restart.
+            void restore(const KeptNeedsPerson &kept) { restored = kept; }
+            // What to keep now (any time; before the restart is judged, what
+            // was restored, older by `nowMs`).
+            KeptNeedsPerson kept(uint64_t nowMs) const;
             // One step: true with `out` set when an alert must be raised now.
             bool step(const NeedsPersonInputs &in, Alerts::Alert &out);
             // A condition that needs a person holds (the close sequence unable to
@@ -64,6 +88,14 @@ namespace SQM
             bool hallRailSeen = false; // the previous step's fault was a Hall rail (spec 036: or an early end)
             uint64_t alertedAtMs = 0;
             std::string line;
+            KeptNeedsPerson restored;
+            uint8_t alertedCause = 0; // the cause of the last alert (0: none, or resolved)
+            uint32_t carriedMs = 0;   // the last alert's age at the restart, when it was raised before it
+
+            // Whether a restart alert for `cause` was raised before the restart,
+            // within the reminder interval (not raised again).
+            bool raisedBeforeRestart(uint8_t cause, uint64_t remindMs) const;
+            void noteAlert(uint8_t cause, uint64_t nowMs);
         };
 
         // Whether the roof needs a person now: the controller didn't start, a

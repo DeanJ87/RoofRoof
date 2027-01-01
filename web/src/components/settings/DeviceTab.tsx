@@ -2,7 +2,7 @@ import { FunctionalComponent } from 'preact';
 import { route } from 'preact-router';
 import type { SettingsTabProps } from './context';
 import { Button } from '../ui';
-import { DepToggle, Field, SettingsCard, TextInput, Toggle } from './controls';
+import { DepToggle, Field, NumberInput, SettingsCard, TextInput, Toggle } from './controls';
 import { t } from '../../i18n';
 import BackupCard from './BackupCard';
 
@@ -120,12 +120,31 @@ export const DiagnosticsCard: FunctionalComponent<SettingsTabProps> = ({ config,
   );
 };
 
+// Spec 054: the ESP32-S3-ETH has a status LED; other boards have none.
+const hasStatusLed = (props: SettingsTabProps): boolean =>
+  props.status?.firmware?.layout === 's3e16' || props.status?.pins?.board === 'esp32-s3-eth';
+
+const StatusLedField: FunctionalComponent<Pick<SettingsTabProps, 'config' | 'update' | 'error'>> = ({ config, update, error }) => (
+  <Field label={t('settings.device.statusLed')} hint={t('settings.device.statusLedHint')} error={error('ui.statusLedPercent')}>
+    <NumberInput
+      dataField="ui.statusLedPercent"
+      integer
+      min={0}
+      max={15}
+      unit="%"
+      value={config.ui?.statusLedPercent ?? 10}
+      onChange={(v) => update(['ui', 'statusLedPercent'], v)}
+    />
+  </Field>
+);
+
 const DeviceTab: FunctionalComponent<SettingsTabProps> = (props) => {
   const { config, update, error } = props;
   return (
     <>
       <SettingsCard title={t('settings.device.device')}>
         <DeviceNameField config={config} update={update} error={error} />
+        {hasStatusLed(props) && <StatusLedField config={config} update={update} error={error} />}
       </SettingsCard>
 
       <SecurityCard {...props} />

@@ -54,7 +54,7 @@ the device's own for the local-network check below.
 <!-- diagram: DIA-16
 sources: lib/NetAddress/ src/Ipv6Network.cpp
 blocking: true
-fingerprint: 64c92e21973166e0
+fingerprint: 46cc7094aa9ca3be
 -->
 <figure class="diagram" markdown>
 

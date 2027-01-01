@@ -37,8 +37,14 @@ namespace SQM
             Board::BoardId board = Board::BoardId::Esp32Devkit; // in effect
             Board::AnalogConfig analog;                         // saved (applied by the roof once no move is under way)
             Board::AnalogGates gates;                           // the saved roof settings' (Config::analogGates)
+            // Spec 054: the chip this firmware runs on; only its boards and presets are listed.
+            Board::Chip chip = Board::Chip::Esp32;
         };
         constexpr size_t PINS_DOCUMENT_BYTES = 6144;
+        // Spec 054: why current sense on ADC2 is refused outside the Ethernet only mode (Config::validatePins).
+        const char *adc2SenseText();
+        // Spec 054: the most the status LED's brightness (ui.statusLedPercent) may be.
+        constexpr uint8_t MAX_STATUS_LED_PERCENT = 15;
         void writePinsDocument(JsonObject out, const PinsView &view);
         // `analog`: the dividers and trims to check too (nullptr: none sent),
         // against the roof's `gates`.

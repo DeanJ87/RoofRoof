@@ -3,7 +3,13 @@
 #include "Logger.h"
 
 #include <cstdint>
+#include <cstdio>
+#include <sdkconfig.h>
 #include <vector>
+
+// lwIP must allow the connections the budget shares out (per board: the
+// sdkconfig lines in platformio.ini).
+static_assert(CONFIG_LWIP_MAX_ACTIVE_TCP >= SQM::ConnectionBudget::TCP_CONNECTIONS, "lwIP allows fewer TCP connections than the budget");
 
 // Live updates: /ws/status, kept within the connection budget (SQMeter spec
 // 011 FR-008). RoofRoof spec 008 adds the roof's live stream.
@@ -51,10 +57,14 @@ namespace SQM
                 }
         }
         // By id, under the socket's own lock (never ours: see closeStalledClients).
+        // The reason names this board's limit: the page's hint says it.
+        char reason[40];
+        snprintf(
+            reason, sizeof(reason), "too many open pages (limit %u)", static_cast<unsigned>(ConnectionBudget::WEBSOCKETS_PER_ENDPOINT));
         for (uint32_t id : refuse)
         {
             ++wsRefused;
-            socket.close(id, ConnectionBudget::TOO_MANY_PAGES, "too many open pages");
+            socket.close(id, ConnectionBudget::TOO_MANY_PAGES, reason);
         }
         // Only frees clients that have gone; never closes one (the limit is kept above).
         socket.cleanupClients(UINT16_MAX);
@@ -69,7 +79,8 @@ namespace SQM
         // write back.
         // Spec 045: copied onto the stack (a map copy was a few heap nodes
         // twice a second); more than fit are checked on a later pass.
-        constexpr size_t SNAPSHOT_MAX = 8;
+        // Room for every client the endpoint keeps, and as many being refused.
+        constexpr size_t SNAPSHOT_MAX = 2 * ConnectionBudget::WEBSOCKETS_PER_ENDPOINT;
         std::pair<uint32_t, uint32_t> snapshot[SNAPSHOT_MAX];
         size_t count = 0;
         {

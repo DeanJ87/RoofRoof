@@ -217,7 +217,8 @@
     "weatherHold": {
       "countedSeconds": 0,
       "leftSeconds": -1,
-      "fired": false
+      "fired": false,
+      "clearSeconds": 0
     },
     "parkWait": null,
     "parkWaitEnded": null,

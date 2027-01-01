@@ -261,6 +261,16 @@ void test_slots_keep_newest_three()
     TEST_ASSERT_EQUAL_UINT32(1, slot(10)); // replaces 7, the oldest
 }
 
+// The S3's crash loop: the snapshot read the alert task's stack through a
+// handle kept after the task deleted itself. It now takes the dispatcher's
+// own count, where 0 means the task hasn't run.
+void test_alert_stack_from_the_dispatchers_count()
+{
+    TEST_ASSERT_EQUAL_UINT16(SQM::Crash::STACK_UNKNOWN, SQM::Crash::stackField(0));
+    TEST_ASSERT_EQUAL_UINT16(2932, SQM::Crash::stackField(2932));
+    TEST_ASSERT_EQUAL_UINT16(SQM::Crash::STACK_UNKNOWN, SQM::Crash::stackField(70000));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -275,5 +285,6 @@ int main(int, char **)
     RUN_TEST(test_log_tail_capped);
     RUN_TEST(test_blob_round_trip_and_refusals);
     RUN_TEST(test_slots_keep_newest_three);
+    RUN_TEST(test_alert_stack_from_the_dispatchers_count);
     return UNITY_END();
 }

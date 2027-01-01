@@ -144,7 +144,7 @@ namespace SQM
             bool daylightCloses = false,
             const std::string &daylightText = "");
         // Main loop, spec 052: the automatic close is armed (CloseOnUnsafe::closeArmed);
-        // a remote Open is refused meanwhile (RoofIo::checkCommand).
+        // an Open (fix 054: a person's too) is refused meanwhile (RoofIo::checkCommand).
         void setCloseArmed(const RoofIo::CloseArmed &armed)
         {
             armedLeftMs.store(armed.leftMs);
@@ -153,6 +153,11 @@ namespace SQM
         }
         // Main loop: the park switch readings, for SafetyInputs.
         Safety::SwitchReading parkSwitch(uint8_t index) const;
+        // Main loop, every pass: logs the state and fault changes and the
+        // step's notices. Never the control task: a log line waits on the
+        // console (UART0 at 115200 baud, busy-waited, shared by every task),
+        // which once held a step long enough to trip the watchdog (fix 054).
+        void logChanges();
 
         // Any task: the roof is opening or closing. Flash writes (settings,
         // uploads, NVS) and restarts wait while it is (RoofIo::platformActionRefused).
@@ -232,7 +237,14 @@ namespace SQM
     private:
         static constexpr const char *TAG = "Roof";
         static constexpr uint32_t TASK_STACK_BYTES = 6144;
-        static constexpr UBaseType_t TASK_PRIORITY = 5; // above the loop (1) and AsyncTCP (3, set in platformio.ini), below esp_timer (22)
+        // Above every task that can run on core 1 but the IPC tasks (24): the
+        // loop (1), AsyncTCP (3, set in platformio.ini), the Ethernet MAC's
+        // receive task (15, no core affinity: on the ESP32-S3-ETH it polls the
+        // W5500 over SPI) and Arduino's network event task (19, core 1). Below
+        // esp_timer (22, core 0), which runs the watchdog. A step takes about
+        // a millisecond of the 20 ms and never waits on the network, the flash
+        // or the console (fix 054: a step 101 ms late faulted a move).
+        static constexpr UBaseType_t TASK_PRIORITY = 20;
         static constexpr BaseType_t TASK_CORE = 1;
 
         // The settings this layer uses, as handed between tasks.
@@ -309,7 +321,6 @@ namespace SQM
         // Outside the lock, in the control task.
         void persistFault();
         void persistWatch();
-        void logChanges();
         void logFaultHall();
         void logEnd(const Roof::EndCheckReport &end);
 
@@ -319,6 +330,10 @@ namespace SQM
 
         // Set in begin(), read-only after (spec 023).
         Board::PinMap pins;
+        // Spec 054: the pins on ADC2 (the S3's current sense), unreadable while the WiFi radio is on.
+        uint64_t adc2Pins = 0;
+        // A current-sense input's millivolts, NaN when ADC2 can't be read now.
+        float senseMillivolts(uint8_t pin, uint8_t samples) const;
         bool pinsValid = true;
         std::string pinsReason;
 
@@ -354,7 +369,8 @@ namespace SQM
         uint32_t watchdogTrips = 0;
         uint32_t maxStepGapMs = 0;
         uint32_t maxBeatAgeMs = 0;                      // the oldest watchdog heartbeat a step has seen
-        std::string notice;                             // logged by the control task outside the lock
+        std::string notice;                             // logged by the main loop (logChanges), one line each
+        void addNotice(const std::string &text);        // under the lock: queued behind any not yet logged
         Calib::Run calibration;                         // spec 016: the attended calibration run
         Calib::Teach teach;                             // spec 019: jog and teach the ends
         Diag::MoveLog *diagLog = nullptr;               // spec 017: owned by the main loop's Diagnostics
@@ -369,11 +385,13 @@ namespace SQM
         // The control task only.
         RoofIo::SwitchInput park1;
         RoofIo::SwitchInput park2;
+        uint32_t saveFailedAtMs = 0; // when saving the fault last failed (0: it didn't)
+
+        // The main loop only (logChanges).
         Roof::State loggedState = Roof::State::Unknown;
         Roof::FaultKind loggedFault = Roof::FaultKind::None;
-        uint32_t saveFailedAtMs = 0; // when saving the fault last failed (0: it didn't)
-        uint32_t loggedBlind = 0;    // spec 030: blind closes ended and logged
-        uint32_t loggedEnd = 0;      // spec 036: end checks judged and logged
+        uint32_t loggedBlind = 0; // spec 030: blind closes ended and logged
+        uint32_t loggedEnd = 0;   // spec 036: end checks judged and logged
 
         // Shared without the lock.
         std::atomic<uint32_t> lastStepMs{0};

@@ -10,7 +10,7 @@ export interface SystemStatus {
     buildDate: string;
     buildTime: string;
     // 'other' when the partition table isn't RoofRoof's.
-    layout?: 'l2' | 'other';
+    layout?: 'l2' | 's3e16' | 'other'; // s3e16: the ESP32-S3-ETH's 16 MB layout (spec 054)
   };
   uptime: number;
   configRevision?: number; // goes up whenever the device saves its settings
@@ -259,8 +259,9 @@ export interface RoofStatus {
   // Spec 044: those seconds count down to a person's Stop lapsing (the close then goes ahead), not to the safe spell.
   closeRearmLapse?: boolean;
   // Spec 030 (absent on older firmware): the automatic close's weather hold: unsafe seconds added up,
-  // seconds left before the close is wanted (-1: not counting) and whether it has fired.
-  weatherHold?: { countedSeconds: number; leftSeconds: number; fired: boolean };
+  // seconds left before the close is wanted (-1: not counting) and whether it has fired; fix 054: once
+  // fired, the safe seconds still needed before it clears (an Open is refused meanwhile).
+  weatherHold?: { countedSeconds: number; leftSeconds: number; fired: boolean; clearSeconds?: number };
   // Spec 030: the roof needs a person (a restart, a fault, the close unable to move), and what for.
   needsPerson?: { active: boolean; text: string };
   weather: 'safe' | 'unsafe' | 'unknown';

@@ -111,8 +111,16 @@ first 5; a pass keeps it within 12 KB. Read `GET /api/diag/heap` at the end: its
 names what sits between the large free blocks.
 
 There is no automatic restart for fragmentation (spec 045 research R6): what is still made at run
-time is bounded (16 TCP connections, 3 pages, the queues' fixed room) and freed when its connection
+time is bounded (16 TCP connections and 3 pages per endpoint on the classic ESP32, 32 and 8 on the ESP32-S3-ETH, the queues' fixed room) and freed when its connection
 ends.
+
+The ESP32-S3-ETH's larger numbers (`ConnectionBudget::S3_ETH`) cost little internal RAM: every
+client of an endpoint is sent the same pooled frame (the two 5 KB buffers, in PSRAM there as
+blocks over 4 KB go to PSRAM), each client queues at most one frame (`WS_MAX_QUEUED_MESSAGES=1`),
+and lwIP's connection blocks and send buffers prefer PSRAM (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`).
+What stays internal is each client's own objects, about 1.5-2 KB (the WebSocket and TCP client and
+their two queues), so ten more pages take about 20 KB of the 115 KB or more the S3 keeps free.
+Measure it with `tools/soak/ws_soak.py` and 8 pages per endpoint after a change.
 
 ## When the heap runs out anyway
 

@@ -11,9 +11,10 @@ import { mergeAlertsConfig } from '../settings/defaults';
 import { evaluate, viewOf } from '../../lib/settingsDeps';
 import type { AlertEventKey, Config } from '../../types';
 
-// The roof's alert events on Settings > Alerts (spec 007): the critical two
-// can't go below Urgent and stay editable with alerts off; the others follow
-// the master switch.
+// The roof's alert events on Settings > Alerts (spec 007). Owner decision
+// 2026-12-31: every level for every event (the test box alert up to Urgent),
+// and alerts off means off: every row, critical ones included, follows the
+// master switch.
 
 const ROOF_KEYS: AlertEventKey[] = [
   'mount_not_parked',
@@ -33,21 +34,32 @@ const ROOF_KEYS: AlertEventKey[] = [
 const options = (select: HTMLSelectElement) => Array.from(select.options).map((o) => o.value);
 
 describe('Roof alert events', () => {
-  it('shows a row for every roof event, the critical ones with Urgent and Wake me only', async () => {
+  it('shows a row for every roof event, each with every level (the test box: up to Urgent)', async () => {
     window.history.replaceState(null, '', '/settings?tab=alerts');
     render(<Settings />);
     await screen.findByLabelText("The mount doesn't park: level");
     for (const key of ROOF_KEYS) expect(document.querySelector(`[data-event="${key}"]`)).not.toBeNull();
-    expect(options(screen.getByLabelText("The mount doesn't park: level") as HTMLSelectElement)).toEqual(['3', '4']);
-    expect(options(screen.getByLabelText("The roof doesn't close: level") as HTMLSelectElement)).toEqual(['3', '4']);
-    expect(options(screen.getByLabelText('The roof needs a person: level') as HTMLSelectElement)).toEqual(['3', '4']);
-    expect(options(screen.getByLabelText('The roof faults: level') as HTMLSelectElement)).toEqual(['0', '1', '2', '3', '4']);
+    const all = ['0', '1', '2', '3', '4'];
+    expect(options(screen.getByLabelText("The mount doesn't park: level") as HTMLSelectElement)).toEqual(all);
+    expect(options(screen.getByLabelText("The roof doesn't close: level") as HTMLSelectElement)).toEqual(all);
+    expect(options(screen.getByLabelText('The roof needs a person: level') as HTMLSelectElement)).toEqual(all);
+    expect(options(screen.getByLabelText('The roof faults: level') as HTMLSelectElement)).toEqual(all);
+    expect(options(screen.getByLabelText('A test box bypass starts: level') as HTMLSelectElement)).toEqual(['0', '1', '2', '3']);
   });
 
-  it('keeps the critical rows editable while alerts are off, and saves them', async () => {
+  it('greys out the critical rows with the rest while alerts are off', async () => {
+    server.use(http.get('/api/config', () => HttpResponse.json({ ...mockConfig, alerts: { ...mockConfig.alerts, enabled: false } })));
+    window.history.replaceState(null, '', '/settings?tab=alerts');
+    render(<Settings />);
+    const critical = (await screen.findByLabelText("The mount doesn't park: level")) as HTMLSelectElement;
+    expect(critical.closest('fieldset')?.disabled).toBe(true);
+    expect((screen.getByLabelText('The roof faults: level') as HTMLSelectElement).closest('fieldset')?.disabled).toBe(true);
+  });
+
+  it('saves any level for a critical event', async () => {
     let saved: any = null;
     server.use(
-      http.get('/api/config', () => HttpResponse.json({ ...mockConfig, alerts: { ...mockConfig.alerts, enabled: false } })),
+      http.get('/api/config', () => HttpResponse.json({ ...mockConfig, alerts: { ...mockConfig.alerts, enabled: true } })),
       http.post('/api/config', async ({ request }) => {
         saved = await request.json();
         return HttpResponse.json({ success: true });
@@ -55,40 +67,28 @@ describe('Roof alert events', () => {
     );
     window.history.replaceState(null, '', '/settings?tab=alerts');
     render(<Settings />);
-    const critical = (await screen.findByLabelText("The mount doesn't park: level")) as HTMLSelectElement;
-    expect(critical.disabled).toBe(false);
-    expect((screen.getByLabelText('The roof faults: level') as HTMLSelectElement).disabled).toBe(true);
-    const row = document.querySelector('[data-event="mount_not_parked"]') as HTMLElement;
+    const critical = (await screen.findByLabelText('The roof needs a person: level')) as HTMLSelectElement;
+    const row = document.querySelector('[data-event="needs_person"]') as HTMLElement;
     expect(within(row).getByRole('button', { name: 'Text' })).not.toBeDisabled();
-    fireEvent.change(critical, { target: { value: '3' } });
+    fireEvent.change(critical, { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
     await waitFor(() => expect(saved).not.toBeNull());
-    expect(saved.alerts.events.mount_not_parked).toMatchObject({ level: 3 });
+    expect(saved.alerts.events.needs_person).toMatchObject({ level: 1 });
   });
 
-  it('refuses a critical level below urgent', () => {
+  it('accepts every level and sound for the critical events; the test box alert is at most Urgent', () => {
     const alerts = mergeAlertsConfig(mockConfig.alerts);
     const withLevel = (key: AlertEventKey, level: number) =>
       alertsConfigSchema.safeParse({ ...alerts, events: { ...alerts.events, [key]: { level, sound: '' } } }).success;
-    for (const key of ['mount_not_parked', 'roof_not_closed', 'needs_person'] as const) {
-      expect(withLevel(key, 0)).toBe(false);
-      expect(withLevel(key, 2)).toBe(false);
-      expect(withLevel(key, 3)).toBe(true);
-      expect(withLevel(key, 4)).toBe(true);
-    }
-    expect(withLevel('move_fault', 0)).toBe(true);
+    for (const key of ['mount_not_parked', 'roof_not_closed', 'needs_person', 'move_fault'] as const)
+      for (const level of [0, 1, 2, 3, 4]) expect(withLevel(key, level)).toBe(true);
+    expect(withLevel('test_box', 0)).toBe(true);
+    expect(withLevel('test_box', 3)).toBe(true);
+    expect(withLevel('test_box', 4)).toBe(false);
     const withSound = (key: AlertEventKey, sound: string) =>
       alertsConfigSchema.safeParse({ ...alerts, events: { ...alerts.events, [key]: { level: 4, sound } } }).success;
-    expect(withSound('mount_not_parked', 'none')).toBe(false);
-    expect(withSound('roof_not_closed', 'vibrate')).toBe(false);
-    expect(withSound('roof_not_closed', 'siren')).toBe(true);
-    expect(withSound('move_fault', 'none')).toBe(true);
-  });
-
-  it('offers no silent sound for the critical events', () => {
-    const values = soundOptions('', 'Default', true).map((o) => o.value);
-    expect(values).not.toContain('none');
-    expect(values).not.toContain('vibrate');
+    expect(withSound('mount_not_parked', 'none')).toBe(true);
+    expect(withSound('roof_not_closed', 'vibrate')).toBe(true);
     expect(soundOptions('', 'Default').map((o) => o.value)).toContain('none');
   });
 
@@ -152,12 +152,20 @@ describe('Roof alert events', () => {
     expect(on.get('alerts.events.daylight_closed.level').state).toBe('active');
   });
 
-  it('lists the non-critical roof levels under alerts on, and not the critical ones', () => {
+  it('lists every roof level under alerts on, the critical ones too (alerts off means off)', () => {
     const config: Config = { ...mockConfig, alerts: mergeAlertsConfig({ ...mockConfig.alerts, enabled: false }) };
     const view = viewOf(evaluate(config, { wifiConnected: true, mqttConnected: true, clockSet: true, alpacaDevices: 1 }));
-    for (const key of ['move_fault', 'supply_low', 'unsafe_closing', 'roof_closed', 'safety_lost', 'nina_lost'])
+    for (const key of [
+      'mount_not_parked',
+      'roof_not_closed',
+      'needs_person',
+      'move_fault',
+      'supply_low',
+      'unsafe_closing',
+      'roof_closed',
+      'safety_lost',
+      'nina_lost',
+    ])
       expect(view.get(`alerts.events.${key}.level`)).toMatchObject({ id: 'D-04', state: 'inactive', reason: 'alerts-off' });
-    expect(view.get('alerts.events.mount_not_parked.level').state).toBe('unknown');
-    expect(view.get('alerts.events.needs_person.level').state).toBe('unknown');
   });
 });

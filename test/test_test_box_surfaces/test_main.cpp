@@ -223,8 +223,10 @@ void test_the_alert_obeys_alerts_off_and_paused(void)
     const std::vector<Alerts::Alert> sent = Core::alertsToSend({fault, box}, on, true);
     TEST_ASSERT_EQUAL_size_t(1, sent.size()); // one stacked notification
     TEST_ASSERT_TRUE(Core::alertGoesOut(Alerts::AlertType::TestBox, on, true));
-    // The critical roof alerts are still past both.
-    TEST_ASSERT_TRUE(Core::alertGoesOut(Alerts::AlertType::RoofNotClosed, off, false));
+    // The critical roof alerts are past the pause, never the master switch
+    // (owner decision 2026-12-31: alerts off means off).
+    TEST_ASSERT_TRUE(Core::alertGoesOut(Alerts::AlertType::RoofNotClosed, on, false));
+    TEST_ASSERT_FALSE(Core::alertGoesOut(Alerts::AlertType::RoofNotClosed, off, true));
 }
 
 // Never an emergency (Pushover priority 2 repeats every minute for an hour):
@@ -249,7 +251,7 @@ void test_the_alert_is_never_wake_me(void)
     TEST_ASSERT_EQUAL_size_t(1, testBoxAlerts(sent));
     TEST_ASSERT_TRUE(sent[0].level == Alerts::AlertLevel::Urgent);
     TEST_ASSERT_EQUAL_INT(1, Alerts::pushoverPriority(sent[0].level));
-    cfg.alerts.raiseCriticalToMinimum();
+    cfg.alerts.clampEventLevels();
     TEST_ASSERT_EQUAL_UINT8(AlertsConfig::MAX_TEST_BOX_LEVEL, cfg.alerts.testBox.level);
 }
 

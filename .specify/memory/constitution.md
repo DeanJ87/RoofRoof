@@ -1,6 +1,58 @@
 <!--
 Sync Impact Report
-- Version: 12.3.0 -> 12.4.0 (MINOR: Principle VI gains a rule for the alert task's TLS sessions.
+- Version: 12.6.0 -> 12.7.0 (MINOR: Principle III's armed-close refusal of an Open now covers a
+  person's Open too. Nothing is relaxed: an Open that was accepted is now refused while the close
+  that would undo it is armed.)
+- Modified: III. Unsafe Ends Closed. An Open from anyone but the automatic close (a person's from the
+  web UI or the REST API as well as Alpaca and MQTT) is refused while the automatic close is armed,
+  saying how long is left ("Weather hold: 40 s left"). A person's confirmed open past unsafe weather
+  is unchanged: it empties the hold.
+- Risk: none added. A person who wants the roof open at once after unsafe weather waits out the
+  hold's safe spell (at most `autoClose.unsafeHoldSeconds`); before, the roof opened and closed again.
+- Why: finding F39b, left to the owner in 12.3.0. The owner decided it (2027-01-01) after a web Open
+  on the S3 board was accepted after a restart and the armed close closed the roof again at once.
+- Templates: no change. Docs: docs/user-guide/close-on-unsafe.md, docs/user-guide/alpaca.md,
+  docs/api/rest.md, specs/052-open-reports-opening/spec.md, specs/054-esp32-s3-eth/spec.md.
+- Earlier: 12.5.0 -> 12.6.0 (MINOR: Principle III gains a rule for what
+  "raise a critical alert" means against the owner's alert switches. Raising is unchanged: every
+  critical alert I-III require is still raised, logged, kept in the recent alerts and shown on the
+  status. Delivery past the alerts master switch was never a principle rule, only a spec rule
+  (spec 005 FR-014, spec 007 FR-004), and the owner has rejected it.)
+- Modified: III. Unsafe Ends Closed. New: **alerts off means off**. With the alerts master switch
+  off, nothing is sent on any channel, the critical roof alerts included; an event whose level the
+  owner set to off is raised but not sent; every event's level is the owner's choice (the test box
+  alert stays at most urgent). Switching alerts or Pushover off cancels the Pushover emergencies
+  the device started. A device that keeps restarting doesn't repeat the restart's needs-a-person
+  alert for the same cause within the reminder interval.
+- Risk: with alerts off, or a critical event's level off, a roof left open in the rain, a mount that
+  didn't park or a roof that needs a person reaches nobody; only the status, the banner, the log
+  and the recent alerts show it. The settings say so beside the switch and in the docs.
+- Why: the owner's direction, given twice (2026-12-31): turning alerts off must stop every alert;
+  the owner wants to choose any level for any event.
+- Templates: no change. Docs: docs/user-guide/alerts.md, docs/hardware/commissioning.md,
+  docs/hardware/commissioning-checklist.md, docs/user-guide/close-on-unsafe.md,
+  docs/user-guide/test-box.md, docs/user-guide/configuration.md, docs/api/rest.md,
+  specs/005-close-on-unsafe/spec.md, specs/007-roof-alerts/spec.md, specs/022-test-box-bypass/spec.md,
+  specs/030-weather-hold-and-blind-close/spec.md.
+- Earlier: 12.4.0 -> 12.5.0 (MINOR: Platform Constraints add a second board family, the Waveshare
+  ESP32-S3-ETH on the RoofRoof carrier v2.0, with its own build and partition layout; Principle I
+  gains a supply rule for switching the motor outputs on. Principles I-III are not relaxed.)
+- Modified: Platform Constraints. Two builds instead of one image: the classic ESP32 build (DevKit,
+  WT32-ETH01; layout `l2`) and the ESP32-S3-ETH build (16 MB flash, 8 MB PSRAM, W5500 Ethernet;
+  layout `s3e16`). Each has one partition layout with two OTA slots, and each refuses the other's
+  image. The hardware table gains the S3 carrier's column. Analog: the supply and the Hall sensor
+  stay on ADC1; current sense may use ADC2 (the S3-ETH brings out only three ADC1 pins), saved only
+  in the Ethernet only network mode, and read as unreadable whenever the WiFi radio is on.
+- Modified: I. Motion Safety. New: the motor outputs are never switched on from off while the supply
+  sense reads below `roof.minSupplyVolts` or can't be read. A sag during a move is still the
+  confirmed supply-low fault.
+- Why: spec 054. The S3-ETH's free header pins leave current sense only on ADC2. On the v2.0
+  carrier the IBT-2's inputs go through a 74HCT125 on the 5 V rail, which is unpowered when the
+  module runs from USB with the 12 V off, so a motor GPIO driven high would feed U2's input clamp.
+- Templates: no change. Docs: docs/hardware/wiring.md, docs/getting-started/flashing.md,
+  docs/user-guide/pins.md, docs/user-guide/configuration.md, docs/reference/troubleshooting.md,
+  specs/054-esp32-s3-eth/.
+- Earlier: 12.3.0 -> 12.4.0 (MINOR: Principle VI gains a rule for the alert task's TLS sessions.
   Nothing is relaxed: alerts wait for a still roof and for memory, they are never dropped for it.)
 - Modified: VI. Embedded Resource Budgets. New: **alerts never touch roof control**. The roof's
   control task only sets flags for the alerts; the main loop only hands an alert to the alert task
@@ -552,6 +604,9 @@ nothing has gone wrong.
 - A pin set that breaks the rules, settings that can't be read, or a new device with no board chosen
   MUST drive nothing: every candidate motor pin stays an input, and motion is locked out until a
   valid set is saved and the device restarts.
+- The motor outputs MUST NOT be switched on from off while the supply sense reads below
+  `roof.minSupplyVolts` or can't be read (12.5.0): the board may be on USB power with the 12 V off.
+  A sag during a move is the confirmed supply-low fault, as before.
 - RPWM and LPWM MUST NEVER be driven at the same time. A change of direction
   goes through stop (both low) and a dead time first. One function in one module sets the outputs,
   and a native test proves it can never produce both at once.
@@ -781,10 +836,10 @@ Doubt about the weather MUST resolve to "unsafe".
 - Losing every way to confirm the park while unsafe leaves the roof open and raises a critical
   alert. The alert path MUST NOT depend on the device that failed where another path exists.
 - The roof MUST NOT open by itself. Opening is always a person's or a client's command, and it is
-  refused while the verdict is unsafe, except a person's confirmed open. An automation's open
-  (Alpaca, MQTT) is also refused while the automatic close is armed (12.3.0: the weather hold has
-  fired and the weather hasn't yet been safe for its length), saying how long is left: the close
-  would undo it at once.
+  refused while the verdict is unsafe, except a person's confirmed open. Any open (Alpaca, MQTT,
+  and since 12.7.0 a person's) is also refused while the automatic close is armed (12.3.0: the
+  weather hold has fired and the weather hasn't yet been safe for its length), saying how long is
+  left: the close would undo it at once.
 - **A person's confirmed open.** A person (authenticated) may open past daylight, past the
   weather source's own report of unsafe for anything but rain, and (10.0.0, Principle II) past the
   park, naming each reason after they are listed. Rain, a failed rain sensor and any doubt about a source (missing, stale, unreachable,
@@ -812,6 +867,13 @@ Doubt about the weather MUST resolve to "unsafe".
     person stopped it, with that person still at the roof.
 - Alerts, MQTT and the web UI report the verdict. They MUST never be able to change it, or the
   motion decisions taken from it.
+- **Alerts off means off** (12.6.0). Raising a critical alert means it is logged, kept in the recent
+  alerts and shown on the status, always. It is sent to the channels switched on past the alert
+  pause, the send mode and the start-up grace, but never while the owner's alerts master switch is
+  off or the event's level is off: the owner's switches are final. Every event's level is the
+  owner's choice; the test box alert is at most urgent. Switching alerts off cancels the repeating
+  emergencies the device started. Risk: with alerts off a critical condition reaches nobody but the
+  status, the banner and the log.
 - Every unsafe reason, fault and refusal MUST state the measured value and the limit, or the
   input that failed (`Supply 10.9 V < 11.5 V`, `Park switch open`, `N.I.N.A. not responding`).
 - **Test-box exception.** With no weather source configured at all, the same owner-set test-box
@@ -949,10 +1011,12 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
 ## Platform Constraints
 
 - **Firmware:** C++17 on Arduino-ESP32 3.3.12 / ESP-IDF 5.5.5 (the pinned pioarduino platform;
-  PlatformIO Core 6.2 or newer), ESP32 DevKit (WROOM, 4 MB) or WT32-ETH01 (wired Ethernet), one
-  image for both.
+  PlatformIO Core 6.2 or newer). Two builds (12.5.0): the classic ESP32 build, one image for the
+  ESP32 DevKit (WROOM, 4 MB) and the WT32-ETH01 (wired Ethernet); and the ESP32-S3-ETH build
+  (Waveshare ESP32-S3-ETH: 16 MB flash, 8 MB PSRAM, W5500 Ethernet).
   - ESP-IDF options live in `custom_sdkconfig`, and the build fails if one doesn't apply.
-  - One build, one partition layout with two OTA slots.
+  - Each build has one partition layout with two OTA slots (`l2`, `s3e16`), named in the image's
+    marker; an update MUST refuse an image for the other layout.
   - ESPAsyncWebServer (handlers match by prefix, so register specific routes before general
     ones) and ArduinoJson 6.
   - Code style: enums and structs over strings, RAII, const-correctness, `std::string` in logic
@@ -961,18 +1025,20 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
   LittleFS. Firmware and web UI ship as a matched pair.
 - **Hardware (board presets; spec 023):**
 
-  | Function | ESP32 DevKit | WT32-ETH01 + RoofRoof carrier v1 |
-  |---|---|---|
-  | RPWM / LPWM | GPIO25 / GPIO26 | IO14 / IO15 |
-  | R_EN and L_EN, joined, with a pull-down | GPIO27 | IO4 |
-  | R_IS / L_IS current sense (optional, 10k/20k dividers) | GPIO34 / GPIO35 | IO35 / IO32 |
-  | 12 V supply sense (100k/22k divider) | GPIO36 | IO36 |
-  | SS49E Hall output | GPIO39 | IO39 |
-  | park switches A / B (optional, internal pull-ups) | GPIO32 / GPIO33 | IO33 / IO5 |
-  | Ethernet (LAN8720, reserved) | none | IO0, 16, 18, 19, 21, 22, 23, 25, 26, 27 |
+  | Function | ESP32 DevKit | WT32-ETH01 + RoofRoof carrier v1 | ESP32-S3-ETH + RoofRoof carrier v2.0 |
+  |---|---|---|---|
+  | RPWM / LPWM | GPIO25 / GPIO26 | IO14 / IO15 | GPIO16 / GPIO38 |
+  | R_EN and L_EN, joined, with a pull-down | GPIO27 | IO4 | GPIO17 |
+  | R_IS / L_IS current sense (optional, 10k/20k dividers) | GPIO34 / GPIO35 | IO35 / IO32 | GPIO15 / GPIO18 (ADC2) |
+  | 12 V supply sense (100k/22k divider) | GPIO36 | IO36 | GPIO1 |
+  | SS49E Hall output | GPIO39 | IO39 | GPIO2 |
+  | park switches A / B (optional, internal pull-ups) | GPIO32 / GPIO33 | IO33 / IO5 | GPIO39 / GPIO40 |
+  | Ethernet (reserved) | none | LAN8720: IO0, 16, 18, 19, 21, 22, 23, 25, 26, 27 | W5500: GPIO9-14 |
 
-  A custom map is checked by the same rules. Analog inputs use ADC1 only. Travel length, speed and Hall thresholds are settings, never
-  constants.
+  A custom map is checked by the same rules, and a board for the other build's chip is refused. The
+  supply and Hall inputs use ADC1 only. Current sense uses ADC1, or ADC2 on the ESP32-S3-ETH only
+  in the Ethernet only network mode, and reads as unreadable while the WiFi radio is on (12.5.0).
+  Travel length, speed and Hall thresholds are settings, never constants.
 - **Compatibility:** config saved by an older release MUST load and be migrated without a factory
   reset, and a migration MUST NOT turn on any motion feature that was off. The one exception is the
   blind close (`roof.blindClose`, Principle I), on after an upgrade by owner decision.
@@ -1017,4 +1083,4 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
   admit no such exception.
 - Each PR description notes which principles the change touches and how they were satisfied.
 
-**Version**: 12.4.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-11-27
+**Version**: 12.7.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2027-01-01

@@ -95,6 +95,8 @@ namespace DemoRoof
         const uint64_t holdLeft = weatherHold.leftMs();
         s.weatherHold.leftSeconds = holdLeft == CloseSeq::WeatherHold::NOT_HOLDING ? -1 : static_cast<int32_t>((holdLeft + 999) / 1000);
         s.weatherHold.fired = weatherHold.fired();
+        s.weatherHold.clearSeconds =
+            static_cast<int32_t>(std::min<uint64_t>((weatherHold.clearsInMs() + 999) / 1000, INT32_MAX)); // fix 054
         s.needsPerson = RoofIo::NeedsPersonStatus{needsPerson.active(), needsPerson.text()};
         s.testBox = testBoxState;
         // Spec 027 (RoofControl::refreshSnapshot): the wait for the park and the overrides.

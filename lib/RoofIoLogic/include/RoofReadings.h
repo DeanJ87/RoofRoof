@@ -16,7 +16,7 @@ namespace SQM
         // step-gap limit assume.
         constexpr uint32_t CONTROL_PERIOD_MS = 20;
         // How often the watchdog looks, and the gap it allows while the driver
-        // is on (spec 002's own step-gap limit): EN drops within 110 ms of the
+        // is on (spec 002's own step-gap limit): EN drops within 210 ms of the
         // last step.
         constexpr uint32_t WATCHDOG_CHECK_MS = 10;
         constexpr uint32_t WATCHDOG_LIMIT_MS = Roof::MAX_STEP_GAP_MS;

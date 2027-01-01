@@ -146,11 +146,12 @@ namespace SQM
         bool commandHeaderValid(const char *value);
 
         // The watchdog timer stamps a heartbeat every WATCHDOG_CHECK_MS. EN may
-        // only go high while it is at most WATCHDOG_BEAT_LIMIT_MS old: four
-        // missed checks in a row, so one or two late esp_timer callbacks under
-        // WiFi load never fault a move, while a stopped watchdog is still
-        // caught well inside the 100 ms step-gap limit (research R15).
-        constexpr uint32_t WATCHDOG_BEAT_LIMIT_MS = 50;
+        // only go high while it is at most WATCHDOG_BEAT_LIMIT_MS old: nine
+        // missed checks in a row, so late esp_timer callbacks under network
+        // load never fault a move (fix 054: 100 ms, was 50; the ESP32-S3-ETH
+        // showed 38 ms at rest), while a stopped watchdog is still caught
+        // within 100 ms and one step, inside the 200 ms step-gap limit (research R15).
+        constexpr uint32_t WATCHDOG_BEAT_LIMIT_MS = 100;
         bool watchdogAlive(uint32_t nowMs, uint32_t beatMs, uint32_t limitMs = WATCHDOG_BEAT_LIMIT_MS);
         // The logic wants the driver on but the watchdog is not alive: latch a
         // watchdogStopped fault rather than hold EN low silently.

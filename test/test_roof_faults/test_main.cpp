@@ -385,8 +385,24 @@ void test_fault_late_step_while_driving(void)
     const Output out = b.step();
     TEST_ASSERT_TRUE(isOff(out));
     TEST_ASSERT_TRUE(b.roof.status().fault.kind == FaultKind::LateStep);
-    TEST_ASSERT_EQUAL_FLOAT(101.0f, b.roof.status().fault.measured);
-    TEST_ASSERT_EQUAL_FLOAT(100.0f, b.roof.status().fault.limit);
+    TEST_ASSERT_EQUAL_FLOAT(201.0f, b.roof.status().fault.measured);
+    TEST_ASSERT_EQUAL_FLOAT(200.0f, b.roof.status().fault.limit);
+}
+
+// Fix 054 (move 58): one step 101 ms after the last, mid-move, faulted the roof and
+// lost its position. It is well inside the limit now: the move goes on to its end.
+void test_one_step_101_ms_late_keeps_the_move(void)
+{
+    Bench b;
+    TEST_ASSERT_TRUE(b.command(Command::Open).accepted);
+    b.steps(50);
+    b.stepMs = 101;
+    b.step();
+    TEST_ASSERT_TRUE(b.roof.status().fault.kind == FaultKind::None);
+    TEST_ASSERT_TRUE(b.roof.status().driving);
+    b.stepMs = 20;
+    TEST_ASSERT_TRUE(b.runToRest());
+    TEST_ASSERT_TRUE(b.state() == State::Open);
 }
 
 void test_a_late_step_at_rest_is_no_fault(void)
@@ -518,6 +534,7 @@ int main(int, char **)
     RUN_TEST(test_fault_supply_unreadable_during_a_move);
     RUN_TEST(test_a_supply_dip_shorter_than_the_confirm_time_is_ignored);
     RUN_TEST(test_fault_late_step_while_driving);
+    RUN_TEST(test_one_step_101_ms_late_keeps_the_move);
     RUN_TEST(test_a_late_step_at_rest_is_no_fault);
     RUN_TEST(test_raise_fault_stops_at_once);
     RUN_TEST(test_a_fault_kind_none_still_latches);

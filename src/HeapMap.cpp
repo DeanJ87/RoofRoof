@@ -1,5 +1,6 @@
 #include "HeapMap.h"
 
+#include "BuildTarget.h"
 #include "HeapCensus.h"
 #include "HeapTrend.h"
 #include "HeapReserve.h"
@@ -62,7 +63,7 @@ namespace SQM
             void summary(HeapSafe::ChunkText &out)
             {
                 multi_heap_info_t info = {};
-                heap_caps_get_info(&info, MALLOC_CAP_8BIT);
+                heap_caps_get_info(&info, SQM::HEAP_CAPS);
                 char text[200];
                 const int n = snprintf(
                     text,
@@ -146,7 +147,7 @@ namespace SQM
                 Logger::warn(
                     "Heap", "Out of memory: the emergency reserve was used (%u times since start)", static_cast<unsigned>(spentSeen));
             }
-            const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
             if (!reserve.held() && HeapSafe::HeapReserve::refillFits(largest))
                 reserve.refill();
             // Spec 048: ten times a second while a network return is followed,
@@ -156,7 +157,7 @@ namespace SQM
             if (now - lastTrendMs >= (following ? RETURN_SAMPLE_MS : TREND_EVERY_MS))
             {
                 lastTrendMs = now;
-                const uint32_t freeBytes = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+                const uint32_t freeBytes = static_cast<uint32_t>(heap_caps_get_free_size(SQM::HEAP_CAPS));
                 HeapSafe::trend().sample(now, largest, freeBytes);
                 if (following)
                     NetState::noteHeap(largest, freeBytes);
@@ -177,7 +178,7 @@ namespace SQM
             readTasks(*work);
             NetState::copyReturns(work->returns);
             summary(out);
-            heap_caps_walk(MALLOC_CAP_8BIT, walkBlock, &work->census);
+            heap_caps_walk(SQM::HEAP_CAPS, walkBlock, &work->census);
             work->census.write(out);
             writeTrend(out, work->returns);
             writeReturns(out, work->returns);

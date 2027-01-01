@@ -19,7 +19,13 @@ PATTERN = re.compile(
     r"|ESP_TIMER_ISR|timerAttachInterrupt|IRAM_ATTR)\b"
 )
 # "path: pattern" -> why it is safe while the flash cache is off.
-ALLOWED: dict[str, str] = {}
+ALLOWED: dict[str, str] = {
+    # Spec 054: the ESP32-S3-ETH's W5500 INT line (GPIO10). The handler is ESP-IDF's
+    # (esp_eth_mac_w5500.c, IRAM_ATTR, one vTaskNotifyGiveFromISR to the driver's task).
+    # The GPIO ISR service is installed without ESP_INTR_FLAG_IRAM, so the interrupt is
+    # masked while the flash cache is off and taken after: never run from flash.
+    "src/EthernetLink.cpp: gpio_install_isr_service": "W5500 INT, ESP-IDF's IRAM handler, not an IRAM interrupt",
+}
 
 
 def sources():

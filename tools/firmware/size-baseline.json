@@ -1,4 +1,4 @@
 {
-  "esp32dev": 1700384,
-  "overBudgetReason": "Specs 043-053 since the last record (spec 053: alert task, +2.9 KB)"
+  "esp32dev": 1714080,
+  "esp32s3eth": 1703392
 }

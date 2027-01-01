@@ -138,6 +138,7 @@ namespace SQM
         uint8_t channelMask,
         const ChannelBlocks &blocked)
     {
+        const bool personTest = (channelMask & ALERT_PERSON_TEST) != 0;
         // Spec 011: a bench board's alerts can't be mistaken for the roof's.
         const Alerts::Alert alert = Core::benchLabelled(given, Bench::BUILD);
         // Spec 045: built in static room (the main loop is the only caller),
@@ -181,9 +182,30 @@ namespace SQM
                 cfg.webhookAuthHeader,
                 cfg.webhookInsecureTls};
             queueHttp(
-                id, httpMask, new (std::nothrow) Job{id, alert, std::move(channels), deviceName, httpMask, Alerts::isCritical(alert.type)});
+                id,
+                httpMask,
+                new (std::nothrow)
+                    Job{id, alert, std::move(channels), deviceName, httpMask, Alerts::isCritical(alert.type), false, personTest});
         }
         return id;
+    }
+
+    void AlertDispatcher::cancelPushoverEmergencies(const std::string &appToken)
+    {
+        if (appToken.empty() || wake == nullptr)
+            return;
+        Logger::info(TAG, "Alerts switched off: asking Pushover to stop repeating this device's emergencies");
+        JobChannels channels{};
+        channels.pushoverAppToken = appToken;
+        channels.webhookInsecureTls = false;
+        const uint8_t mask = alertChannelBit(AlertChannel::Pushover);
+        Job *job = new (std::nothrow) Job{0, Alerts::Alert{}, std::move(channels), std::string(), mask, true, true, false};
+        if (job == nullptr)
+        {
+            Logger::warn(TAG, "Low memory - the Pushover cancel not queued");
+            return;
+        }
+        queueHttp(0, mask, job);
     }
 
     AlertDispatcher::Outcome AlertDispatcher::outcome(uint32_t id) const

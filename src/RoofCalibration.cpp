@@ -55,7 +55,7 @@ namespace SQM
             const Calib::Answer answer = calibration.confirmOpen(atOpenEnd);
             calibratingNow.store(calibration.active());
             if (!calibration.active())
-                notice = "Calibration run ended: " + calibration.report().endingText;
+                addNotice("Calibration run ended: " + calibration.report().endingText);
             refreshSnapshot();
             outcome = Outcome{answer.accepted, answer.reason, answer.text, controller.status().state};
         }
@@ -91,7 +91,7 @@ namespace SQM
             calibration.stopped(text);
         calibratingNow.store(false);
         applyOutput(); // an opening leg the close took over is stopped now
-        notice = "Calibration run ended: " + calibration.report().endingText;
+        addNotice("Calibration run ended: " + calibration.report().endingText);
     }
 
     // Under the lock, after the controller's tick.
@@ -115,6 +115,6 @@ namespace SQM
         syncFault(RoofIo::FaultCause::Logic);
         calibratingNow.store(calibration.active());
         if (!calibration.active())
-            notice = "Calibration run ended: " + calibration.report().endingText;
+            addNotice("Calibration run ended: " + calibration.report().endingText);
     }
 } // namespace SQM

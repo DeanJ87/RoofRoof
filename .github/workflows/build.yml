@@ -118,6 +118,73 @@ jobs:
             echo "ERROR: the bench image carries the standard marker"; exit 1
           fi
 
+  # Spec 054: the ESP32-S3-ETH builds (16 MB layout s3e16), their markers,
+  # flash budget and USB flash parts.
+  s3eth:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: ${{ runner.os }}-pio3-s3eth-${{ hashFiles('platformio.ini') }}
+      - name: Install PlatformIO
+        run: |
+          pip install "platformio==6.2.0"
+          python -m venv ~/.platformio/penv
+          ~/.platformio/penv/bin/pip install "pioarduino==6.2.0" uv
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: web
+      - name: Build the ESP32-S3-ETH firmware
+        run: pio run -e esp32s3eth
+      - name: The ESP32-S3-ETH image carries its layout and no bench marker
+        run: |
+          LC_ALL=C grep -a -c "product=roofroof;layout=s3e16;build=standard;" .pio/build/esp32s3eth/firmware.bin
+          if LC_ALL=C grep -a -q "build=bench;" .pio/build/esp32s3eth/firmware.bin; then
+            echo "ERROR: the standard image carries the bench marker"; exit 1
+          fi
+      - name: Firmware flash budget (ESP32-S3-ETH)
+        run: |
+          if [ -n "${BASE_REF}" ]; then
+            git fetch --depth=1 origin "${BASE_REF}"
+            python3 tools/firmware/flash_budget.py --envs esp32s3eth --base-ref FETCH_HEAD
+          else
+            python3 tools/firmware/flash_budget.py --envs esp32s3eth
+          fi
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      - name: Build the ESP32-S3-ETH LittleFS image
+        run: pio run -e esp32s3eth --target buildfs
+      - name: Build the ESP32-S3-ETH bench firmware
+        run: pio run -e esp32s3eth_bench
+      - name: The ESP32-S3-ETH bench image carries the bench marker
+        run: LC_ALL=C grep -a -c "product=roofroof;layout=s3e16;build=bench;" .pio/build/esp32s3eth_bench/firmware.bin
+      # USB flash parts: bootloader at 0x0, partitions at 0x8000, the app at 0x10000, LittleFS at 0x810000.
+      - name: Upload ESP32-S3-ETH firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-esp32s3eth
+          path: |
+            .pio/build/esp32s3eth/bootloader.bin
+            .pio/build/esp32s3eth/partitions.bin
+            .pio/build/esp32s3eth/firmware.bin
+            .pio/build/esp32s3eth/firmware.elf
+            .pio/build/esp32s3eth/littlefs.bin
+          if-no-files-found: error
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 5 }}
+
   build:
     needs: changes
     if: needs.changes.outputs.code == 'true'

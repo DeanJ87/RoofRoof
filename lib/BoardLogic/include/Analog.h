@@ -19,6 +19,7 @@ namespace SQM
             DevkitBench = 0,    // the DevKit bench wiring (the values before this setting)
             Wt32CarrierV11 = 1, // the WT32 carrier v1.1: its supply sense sits after a reverse-polarity diode
             Custom = 2,
+            S3EthCarrierV2 = 3, // the ESP32-S3-ETH carrier v2.0: v1.1's dividers, a 1N5822 before the supply divider
         };
 
         struct Divider
@@ -57,6 +58,7 @@ namespace SQM
         {
             return preset != AnalogPreset::Custom;
         }
+        constexpr size_t ANALOG_PRESET_COUNT = 4;
         const char *analogPresetName(AnalogPreset preset);
         bool parseAnalogPreset(const std::string &name, AnalogPreset &out);
 

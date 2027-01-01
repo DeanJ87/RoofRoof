@@ -3,6 +3,7 @@
 #include "AlpacaRouter.h"
 #include "ConnectionBudget.h"
 #include "ConnectionMemory.h"
+#include "NetworkReturn.h"
 
 #include <string>
 
@@ -54,9 +55,23 @@ namespace
 
 void test_live_updates_leave_room_for_imaging_apps()
 {
+    // The native build is the classic ESP32's budget.
     TEST_ASSERT_EQUAL(16, Budget::TCP_CONNECTIONS);
+    TEST_ASSERT_EQUAL(3, Budget::WEBSOCKETS_PER_ENDPOINT);
     TEST_ASSERT_TRUE(Budget::httpReserve() >= Budget::MIN_HTTP_RESERVE);
     TEST_ASSERT_EQUAL(8, Budget::httpReserve());
+}
+
+void test_the_s3_takes_more_pages_and_leaves_http_more()
+{
+    TEST_ASSERT_EQUAL(16, Budget::CLASSIC_ESP32.tcpConnections);
+    TEST_ASSERT_EQUAL(3, Budget::CLASSIC_ESP32.websocketsPerEndpoint);
+    TEST_ASSERT_EQUAL(32, Budget::S3_ETH.tcpConnections);
+    TEST_ASSERT_EQUAL(8, Budget::S3_ETH.websocketsPerEndpoint);
+    TEST_ASSERT_EQUAL(8, Budget::httpReserveFor(Budget::CLASSIC_ESP32));
+    TEST_ASSERT_EQUAL(14, Budget::httpReserveFor(Budget::S3_ETH));
+    // The cap on requests at once fits either board's share for HTTP.
+    TEST_ASSERT_TRUE(Budget::MAX_LIVE_INBOUND <= Budget::httpReserveFor(Budget::CLASSIC_ESP32));
 }
 
 void test_a_new_client_past_the_limit_is_refused()
@@ -156,6 +171,7 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_live_updates_leave_room_for_imaging_apps);
+    RUN_TEST(test_the_s3_takes_more_pages_and_leaves_http_more);
     RUN_TEST(test_a_new_client_past_the_limit_is_refused);
     RUN_TEST(test_a_brief_backlog_is_not_a_stall);
     RUN_TEST(test_live_updates_share_one_rate);

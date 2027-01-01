@@ -160,6 +160,7 @@ export interface AutoCloseConfig {
 }
 export interface UiConfig {
   confirmOpenClose: boolean; // Open and Close ask first; Stop never does
+  statusLedPercent?: number; // spec 054: the ESP32-S3-ETH's status LED, 0 (off) to 15 %; absent before it
 }
 // Advanced diagnostics (spec 017): all off by default; the other two need `enabled`.
 export interface DiagConfig {

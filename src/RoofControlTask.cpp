@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <algorithm>
+#include <cmath>
 #include <esp_task_wdt.h>
 
 #include "Logger.h"
@@ -120,7 +122,8 @@ namespace SQM
             esp_task_wdt_reset();
             persistFault();
             persistWatch();
-            logChanges();
+            // Fix 054: no logging here. The main loop logs the changes
+            // (logChanges): a log line can wait tens of milliseconds for the console.
             // A step that ran long starts the next one at once rather than
             // trying to catch up on missed ones.
             if (xTaskDelayUntil(&wake, period) == pdFALSE)
@@ -142,17 +145,15 @@ namespace SQM
         in.readings.supplyVolts = Board::scaledSupplyVolts(pinMillivolts(pins.supply), now.analog);
         in.readings.motorAmps = NAN; // "no reading" while current sense is off (spec 002 contract)
         if (now.roof.currentSenseEnabled)
-            in.readings.motorAmps = RoofIo::largerAmps(
-                Board::scaledSenseAmps(
-                    pinMillivolts(pins.currentR, RoofIo::CURRENT_SAMPLES),
-                    now.analog.currentR,
-                    now.analog.currentRTrim,
-                    now.roof.currentAmpsPerVolt),
-                Board::scaledSenseAmps(
-                    pinMillivolts(pins.currentL, RoofIo::CURRENT_SAMPLES),
-                    now.analog.currentL,
-                    now.analog.currentLTrim,
-                    now.roof.currentAmpsPerVolt));
+        {
+            const float rightMv = senseMillivolts(pins.currentR, RoofIo::CURRENT_SAMPLES);
+            const float leftMv = senseMillivolts(pins.currentL, RoofIo::CURRENT_SAMPLES);
+            // Spec 054: a side ADC2 can't read now makes the current unreadable, not the other side's.
+            if (!std::isnan(rightMv) && !std::isnan(leftMv))
+                in.readings.motorAmps = RoofIo::largerAmps(
+                    Board::scaledSenseAmps(rightMv, now.analog.currentR, now.analog.currentRTrim, now.roof.currentAmpsPerVolt),
+                    Board::scaledSenseAmps(leftMv, now.analog.currentL, now.analog.currentLTrim, now.roof.currentAmpsPerVolt));
+        }
         park1Reading.store(static_cast<uint8_t>(park1.update(levelLow(pins.parkA), nowMs)));
         park2Reading.store(static_cast<uint8_t>(park2.update(levelLow(pins.parkB), nowMs)));
         return in;
@@ -175,11 +176,17 @@ namespace SQM
     {
         if (in.gapMs > maxStepGapMs)
             maxStepGapMs = in.gapMs;
+        // Fix 054: a late step with the driver on is logged (by the main loop),
+        // so the next one can be matched with what else was going on.
+        if (RoofIo::lateStepWorthLogging(MotorDriver::enabled(), in.gapMs))
+            addNotice(RoofIo::lateStepText(in.gapMs));
         // Only once the watchdog timer runs (it starts just after the task).
         const uint32_t beatAge = started.load() ? RoofIo::stepGapMs(in.readings.nowMs, MotorDriver::watchdogBeatMs()) : 0;
         if (beatAge > maxBeatAgeMs)
             maxBeatAgeMs = beatAge;
         supplyVolts = in.readings.supplyVolts;
+        // Spec 054: nothing is switched on from off while the supply reads below its minimum.
+        MotorDriver::supplyReading(Driver::supplyAllowsDrive(supplyVolts, settings.roof.minSupplyVolts));
         // Read under the output applied since the last step: scaled back by its duty.
         Roof::Readings readings = in.readings;
         readings.motorAmps =
@@ -245,7 +252,7 @@ namespace SQM
         {
             controller.command(Roof::Command::Stop, Roof::Origin::Automatic);
             applyOutput();
-            notice = "Opening stopped: " + RoofIo::describeGate(RoofIo::openRefusal(now, guard.openOverride()), now);
+            addNotice("Opening stopped: " + RoofIo::describeGate(RoofIo::openRefusal(now, guard.openOverride()), now));
         }
     }
 
@@ -256,10 +263,11 @@ namespace SQM
         const RoofIo::StaleStep ride = staleRide.step(status, onStale);
         if (ride == RoofIo::StaleStep::None)
             return;
-        notice = RoofIo::staleRideText(ride, staleRide.target());
+        const std::string text = RoofIo::staleRideText(ride, staleRide.target());
+        addNotice(text);
         if (ride != RoofIo::StaleStep::Finished)
             return;
-        staleText = notice;
+        staleText = text;
         staleAlertWanted.store(true);
     }
 
@@ -308,6 +316,21 @@ namespace SQM
                 static_cast<unsigned>(end.heldMs));
     }
 
+    // Under the lock. The main loop may be a while between passes (an MQTT
+    // connect runs to its end): notices queue rather than replace each other,
+    // up to NOTICE_MAX_CHARS, past which the newest are dropped.
+    void RoofControl::addNotice(const std::string &text)
+    {
+        static constexpr size_t NOTICE_MAX_CHARS = 1024;
+        if (text.empty())
+            return;
+        if (notice.empty())
+            notice = text;
+        else if (notice.size() + 1 + text.size() <= NOTICE_MAX_CHARS)
+            notice += '\n' + text;
+    }
+
+    // The main loop, every pass (fix 054: never the control task).
     void RoofControl::logChanges()
     {
         std::string text;
@@ -319,8 +342,15 @@ namespace SQM
             blind = controller.blindReport();
             end = controller.endCheckReport();
         }
-        if (!text.empty())
-            Logger::warn(TAG, "%s", text.c_str());
+        // One line per notice queued since the last pass (addNotice).
+        size_t from = 0;
+        while (from < text.size())
+        {
+            const size_t end = std::min(text.find('\n', from), text.size());
+            if (end > from)
+                Logger::warn(TAG, "%.*s", static_cast<int>(end - from), text.c_str() + from);
+            from = end + 1;
+        }
         if (blind.ended != loggedBlind)
         {
             // Spec 030: what the bench measurement of roof.blindSagVolts needs.

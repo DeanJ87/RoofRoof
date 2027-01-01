@@ -5,7 +5,7 @@ description: "Commissioning a new RoofRoof roof controller, in order: wiring and
 # Commissioning guide
 
 !!! note "Pins and readings for v1 and the DevKit"
-    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, use the connector table and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors); its firmware isn't released yet. The general rules here still apply.
+    The pin numbers and commissioning readings on this page are for the ESP32 DevKit and the WT32-ETH01 carrier v1. For the carrier v2.0, first do the [ESP32-S3-ETH bench checks](#the-esp32-s3-eth-on-the-carrier-v20) below and the v2.0 measurements on [Build & order](build-and-order.md#v20-connectors). The stages here still apply after that.
 
 This is the one ordered procedure for bringing a new roof controller into service, from a bare board on the bench to a roof that closes itself in the rain. Do the stages in order. Each stage rests on the ones before it, and the order is the safety order:
 
@@ -20,7 +20,7 @@ Just want to see the motor turn on the bench before the Hall sensor exists? The 
 <!-- diagram: DIA-30
 sources: lib/BoardLogic/src/PinMap.cpp lib/BoardLogic/src/WiringCheck.cpp lib/RoofLogic/src/RoofController.cpp lib/CloseSequenceLogic/src/CloseSequence.cpp include/CloseOnUnsafe.h
 blocking: true
-fingerprint: e6617e3e8c4904d0
+fingerprint: 7304b81fb6e66c98
 -->
 <figure class="diagram" markdown>
 
@@ -175,12 +175,12 @@ The roof opens only on a safe weather verdict, and opens or closes only with a c
 
 ## Stage 5: The alert channel (before anything can run unattended)
 
-A roof left open in the rain is only caught if the alert reaches you. Set this up and prove it now, because the critical alerts go out only to channels you have switched on, and with none set up the serial log is the only report.
+A roof left open in the rain is only caught if the alert reaches you. Set this up and prove it now, because the critical alerts go out only to channels you have switched on and only with **Send alerts** on; with none set up, or **Send alerts** off, the log, the status and **Recent alerts** are the only report.
 
 1. **Set up at least one channel** (Pushover, ntfy, a webhook, or MQTT to Home Assistant): [Alerts](../user-guide/alerts.md#channels).
-2. **Test each of the ten roof events** (**Settings → Alerts**, roof rows, **Test** on each row, on a phone): each one arrives, with its example values. The three daylight rows (**Roof open in daylight**, **Roof closed after daylight**, **Daylight check not working**) are ordinary events with their own levels; set **Roof open in daylight** to a level you will hear in the morning. The critical ones (**The mount doesn't park**, **The roof doesn't close**) offer only Urgent and Wake me and no silent sounds. Check the wording and the layout on the phone you will carry; change the wording with **Text** if you like (a critical alert keeps its reason either way).
+2. **Test each of the ten roof events** (**Settings → Alerts**, roof rows, **Test** on each row, on a phone): each one arrives, with its example values. The three daylight rows (**Roof open in daylight**, **Roof closed after daylight**, **Daylight check not working**) are ordinary events with their own levels; set **Roof open in daylight** to a level you will hear in the morning. The critical ones (**The mount doesn't park**, **The roof doesn't close**, **Roof needs a person**) offer every level, like the rest: leave them at Wake me (the default) or Urgent unless you have another way to hear about the roof. Check the wording and the layout on the phone you will carry; change the wording with **Text** if you like (a critical alert keeps its reason either way).
 3. **The phone lets the critical level through.** Check your phone's silent or do-not-disturb setting lets a Wake me (Pushover emergency, ntfy max) alert sound.
-4. **Critical alerts ignore the master switch.** Turn **Send alerts** off with one channel still on, press **Test** on a critical row: it still arrives. Turn **Send alerts** back on.
+4. **Alerts off means off.** Turn **Send alerts** off with one channel still on: the event rows grey out, and nothing the roof raises is sent, the critical alerts included (step 7 of stage 7 checks it with a real one). A Pushover Wake me alert still repeating on your phone stops when you save **Send alerts** off. Turn **Send alerts** back on.
 5. **MQTT only?** If MQTT is your only channel, a critical alert over MQTT (seen in Home Assistant) carries the reason text.
 6. **Real events arrive in stages 6 and 7**; you will tick them there.
 
@@ -216,10 +216,10 @@ With the motor leads off, the controller still runs its whole drive logic. A han
 
 This is the whole safety function, run end to end with nothing to move. Read [Close on unsafe weather](../user-guide/close-on-unsafe.md) first. **Setup:** the roof "open" (hold the open magnet at the sensor of the roof's own board), N.I.N.A. connected, the mount **unparked**, SQMeter safe, alerts on, the log open. Set `park.timeoutSeconds` to 30 for the test and back to your mount's real value after (a little above the longest time it takes to park).
 
-**Reset between steps.** A critical alert for the same cause is sent at most once every 30 minutes, and a person's stop stands the sequence down (also across a restart). Between the steps below, **end the sequence and rearm the alerts**: park the mount, run `roofclose`, present the closed magnet so the roof reads `closed`, then set up the next step. (A restart also clears the alert limit, not the stand-down.)
+**Reset between steps.** A critical alert for the same cause is sent at most once every 30 minutes, and a person's stop stands the sequence down (also across a restart). Between the steps below, **end the sequence and rearm the alerts**: park the mount, run `roofclose`, present the closed magnet so the roof reads `closed`, then set up the next step. (A restart also clears the alert limit, not the stand-down; the one exception is **Roof needs a person** raised by the restart itself, which a reset or a crash doesn't repeat within 30 minutes for the same cause; a power cut clears that too.)
 
 1. **The normal run.** Make SQMeter unsafe. The log first shows the [weather hold](../user-guide/close-on-unsafe.md#the-weather-hold) counting (`autoClose.unsafeHoldSeconds`, 60 s by default; the Roof card counts it down, and Open is refused at once); to save time set the hold to `5` for the dry run and put it back after (rain, from SQMeter's rain flag, and a failed rain sensor skip it). After the hold, within 1 s the log shows `Close sequence started: unsafe: ...` and `Asking N.I.N.A. to park the mount`; N.I.N.A.'s mount parks. 4 to 5 s after the mount reports parked (and every park switch closes) the log shows `Closing the roof: the mount is parked`. Bring the closed magnet to the sensor: `Roof closed after unsafe weather`. On your phone, **Unsafe: closing** (with the weather's reasons) and then **Roof closed after unsafe weather** arrive.
-2. **The mount doesn't park.** Reset to "open" and unparked, close N.I.N.A. (or disable its park), make SQMeter unsafe. At `park.timeoutSeconds` (plus a few seconds) **Mount didn't park** arrives as a critical alert on your phone; no new park request is sent for 5 minutes; the roof stays open. Do it again with **Send alerts** off and one channel on: it still arrives. Then **turn Send alerts back on**.
+2. **The mount doesn't park.** Reset to "open" and unparked, close N.I.N.A. (or disable its park), make SQMeter unsafe. At `park.timeoutSeconds` (plus a few seconds) **Mount didn't park** arrives as a critical alert on your phone; no new park request is sent for 5 minutes; the roof stays open. Do it again with **Send alerts** off and one channel on: nothing arrives, and **Recent alerts** lists it with no channel. Then **turn Send alerts back on**.
 3. **A person's stop is respected.** Start a normal run, and press Stop (`roofstop`, or the web UI) while the roof "closes": the roof stops, **Automatic close stopped** arrives, and nothing more happens while it stays unsafe. Do it again, pressing Stop in the 4 s between "mount parked" and the close starting: no close starts.
 4. **The stand-down survives a restart.** After step 3's stop, restart from **System → Restart device**: the sequence is still stood down, and a **Still:** alert arrives. Then make SQMeter safe and press **Open**: the log shows `The roof is opening: the automatic close is armed again` (an Open that starts the roof moving ends the stand-down). Make SQMeter unsafe again: a new run starts at once.
 5. **Position unknown.** With the roof between the magnets (magnet away) and the verdict unsafe, restart the board: the critical **Roof needs a person** alert arrives at once (position unknown). After the weather hold and with the mount parked, the log shows `Closing the roof: the mount is parked` and the roof reads `closing` at the slow duty, with nothing at the motor. Hold the closed magnet at the sensor within the move's time limit: the roof reads `closed` and **Roof closed from an unknown position** arrives. Repeat with the magnet away until the limit: a `timeout` fault and **Roof didn't close** arrive, and the roof stays `error` until you clear it. A restart with the roof between the magnets and **no** unsafe weather sends **Roof needs a person** and moves nothing.
@@ -227,7 +227,7 @@ This is the whole safety function, run end to end with nothing to move. Read [Cl
 6. **A flapping verdict.** With N.I.N.A. closed, switch SQMeter between safe and unsafe every few seconds: park requests go out at most every 30 s, and **Mount didn't park** still arrives.
    **6a. The Hall sensor dead: the blind close.** Reset to "open", parked, `roof.blindClose` on. Unplug the Hall sensor: **Roof needs a person** arrives at once. Make SQMeter unsafe: after the hold, the log shows `Closing the roof` and the roof reads `closing` without a position (the status has `roof.blind` true) for the move's limit (the whole travel at the slow speed plus the margin), then `error` again with the Hall fault still latched, and **Roof closed blind: check the roof** arrives. A second unsafe spell does not blind-close again until you clear the fault. With `roof.blindClose` off, nothing moves and the critical alert says it can't close. Plug the sensor back in and clear the fault.
    **6b. N.I.N.A. lost.** Reset to "open" and unparked, close N.I.N.A., make SQMeter unsafe: **Can't close: N.I.N.A. unreachable, mount park unknown** arrives and repeats at the reminder interval; the roof stays open, rain or not. Only if you want the [opt-in close](../user-guide/close-on-unsafe.md#the-opt-in-close-without-ninas-park): switch **Close when N.I.N.A. is lost** on, with a short **After**, and check that, with the park switches closed, the roof closes without N.I.N.A.'s park and **Roof closed without N.I.N.A.'s park** arrives; with a switch open it does not. Switch it back off unless you mean to keep it.
-7. **Alerts all the way.** The roof alert on each critical event reached your phone with the alert master switch off and one channel on (step 2); the same events reached it with **Send alerts** on.
+7. **Alerts all the way.** The roof alert on each critical event reached your phone with **Send alerts** on, and nothing reached it with **Send alerts** off (step 2).
 8. **Network behaviour during a close.** Start a normal run and, while it waits for the park (N.I.N.A. slow or the park held back): `POST /api/restart`, a firmware upload, a web UI upload and `POST /api/wifi/connect` each answer `409` naming the automatic close, and the sequence carries on. After pressing Stop (stood down), restart and a WiFi change are accepted. With the home router switched off, restart and a WiFi change from the setup hotspot are accepted. (On a WT32-ETH01 the hotspot opens only after a start with no network: power-cycle it with the cable out and no WiFi reachable. In **Ethernet only** it never opens and WiFi changes answer `409` "WiFi is off"; skip those parts.)
 9. **The hotspot never opens the roof.** With the setup hotspot on, `roofopen` answers `409` `hotspot`, from a phone on the hotspot and from the home network; close and stop behave as usual.
 10. **A WiFi change with the roof open.** Request a close during the change: it waits (`closePending`) and starts once the WiFi has joined, or after 15 s at most. Saving MQTT settings with the broker unreachable answers within 1 s.
@@ -322,14 +322,29 @@ The roof may run unattended only when every line here is ticked on the [checklis
 These are checks for someone who wants proof beyond the commissioning steps. They need a logic analyser or a debug build and are **not** required to pass the gate; each is also covered by the native tests.
 
 - EN, RPWM and LPWM at boot, and the open, close, stop and reversal sequence, on an analyser (stage 6 step 2 with a capture).
-- A debug build that blocks the control task for 500 ms while driving: EN falls within 110 ms of the last step and the fault cause is `watchdog`.
+- A debug build that blocks the control task for 500 ms while driving: EN falls within 210 ms of the last step and the fault cause is `watchdog`.
 - Stop drops EN before the REST reply (analyser); a start waits only the 500 ms dead time.
-- 200 rounds of settings save and close/stop sent together: `maxStepGapMs` under 100 and `watchdogTrips` 0.
+- 200 rounds of settings save and close/stop sent together: `maxStepGapMs` under 100 (the watchdog allows 200) and `watchdogTrips` 0.
 - Under a burst of dashboard loads and a settings save at rest, `maxStepGapMs` stays near 20 ms.
 - Capture real N.I.N.A. v2 mount-info and park replies and compare them with the test fixtures (`test/test_nina/fixtures.h`).
 - The poller's stack low-water mark (debug log) stays above 2 KB with N.I.N.A.'s full reply; the main loop's and the motion task's stack and heap headroom after a full sequence and with N.I.N.A. polling the Dome stay above 2 KB.
 
 ---
+
+## The ESP32-S3-ETH on the carrier v2.0
+
+Before stage 1 on a carrier v2.0, check the module and the firmware on the bench, with the motor disconnected and the IBT-2 cable unplugged. Flash it first ([Flashing](../getting-started/flashing.md#esp32-s3-eth-on-the-carrier-v20)).
+
+1. **Start-up log.** On the module's USB-C, with a serial monitor at 115200, the log shows the chip (`ESP32-S3`), `Flash: 16777216 bytes`, `PSRAM: 8388608 bytes`, and `partitions s3e16`.
+2. **Ethernet.** With a cable to an untagged switch port, the log shows the Ethernet MAC and, within a few seconds, an address. The status's `ethernet` block shows `"link": true` and the address ([Troubleshooting](../reference/troubleshooting.md#link-up-but-no-address) if not).
+3. **Both update slots.** Upload the same firmware twice on the **Updates** page. Each upload boots from the other slot (the System page's partitions), and the settings stay.
+4. **Choose the board.** The setup wizard or the Pins page offers **ESP32-S3-ETH + carrier v2**, with two warnings for current sense on ADC2. Choose it, set the analog preset **S3 carrier v2**, and restart.
+5. **Status LED.** At the default 10 % it is green with the roof closed, blue open or opening, amber closing, stopped part-way, position unknown or held, and blinking red on a fault. Red means the pins aren't valid. **Settings → Device → Status LED** 0 turns it off.
+6. **ADC1 readings.** With the 12 V on, the supply reading matches a meter at the terminal within about 0.1 V (otherwise [calibrate the supply](../user-guide/pins.md#calibrate-the-supply-to-a-measured-voltage)), and the Hall reading moves as a magnet passes the sensor.
+7. **ADC2 current sense.** Set the network mode to **Ethernet only** and restart. With current sense on, the idle current reads near 0 A. In **Auto** with WiFi joined, saving current sense on is refused.
+8. **Motor outputs low.** With a meter on TP RPWM5, LPWM5 and EN5 (the IBT-2 side of U2): 0 V while RESET is held, 0 V through the start, and 0 V on the module's USB-C alone with the 12 V off.
+9. **The wiring check** on the Pins page passes for EN's pull-down, the supply, the Hall sensor and the park inputs, and reports Ethernet with the W5500.
+10. **Low-supply rule** (module on USB only, 12 V off, IBT-2 unplugged). A jog or a move is refused: the supply reads below `roof.minSupplyVolts`, and the firmware doesn't drive GPIO16, 17 or 38 high. TP3 (5 V) stays well under 1 V and EN5 near 0 V.
 
 ## If a step fails
 

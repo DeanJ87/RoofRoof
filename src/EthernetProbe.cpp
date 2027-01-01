@@ -1,5 +1,26 @@
 #include "EthernetProbe.h"
 
+#include "BuildTarget.h"
+
+#if ROOFROOF_S3ETH
+// Spec 054: no WT32-ETH01 probe on the ESP32-S3-ETH. Its pins are the carrier's
+// RPWM (GPIO16) and L_IS (GPIO18); this build never drives them for a probe.
+namespace SQM
+{
+    namespace EthernetProbe
+    {
+        void run(Board::EthernetFacts &facts)
+        {
+            facts.mode = Board::EthernetFacts::Mode::SkippedPsram;
+        }
+
+        bool foundWt32(const Board::EthernetFacts &)
+        {
+            return false;
+        }
+    } // namespace EthernetProbe
+} // namespace SQM
+#else
 #include <Arduino.h>
 #include <driver/gpio.h>
 #include <esp_rom_sys.h>
@@ -99,3 +120,4 @@ namespace SQM
         }
     } // namespace EthernetProbe
 } // namespace SQM
+#endif // ROOFROOF_S3ETH

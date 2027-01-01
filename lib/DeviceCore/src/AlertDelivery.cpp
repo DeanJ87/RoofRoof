@@ -8,8 +8,10 @@ namespace SQM
     {
         namespace
         {
-            // Emergency: Pushover repeats every minute for up to an hour until acknowledged.
-            constexpr const char *PUSHOVER_EMERGENCY = "&retry=60&expire=3600";
+            // Emergency: Pushover repeats every minute for up to an hour until
+            // acknowledged. Tagged, so switching alerts off can cancel them all
+            // (pushoverCancelRequest), the ones sent before a restart included.
+            constexpr const char *PUSHOVER_EMERGENCY = "&retry=60&expire=3600&tags=";
             constexpr int PUSHOVER_EMERGENCY_PRIORITY = 2;
             constexpr size_t ALERT_JSON_CAPACITY = 768;
         } // namespace
@@ -80,10 +82,19 @@ namespace SQM
                            "&title=" + urlEncode(fullTitle(deviceName, alert.title)) + "&message=" + urlEncode(alert.message) +
                            "&priority=" + std::to_string(priority);
             if (priority == PUSHOVER_EMERGENCY_PRIORITY)
-                request.body += PUSHOVER_EMERGENCY;
+                request.body += std::string(PUSHOVER_EMERGENCY) + PUSHOVER_EMERGENCY_TAG;
             const std::string &sound = alert.sound.empty() ? creds.defaultSound : alert.sound;
             if (!sound.empty())
                 request.body += "&sound=" + urlEncode(sound);
+            return request;
+        }
+
+        HttpRequest pushoverCancelRequest(const std::string &appToken)
+        {
+            HttpRequest request;
+            request.url = std::string(PUSHOVER_CANCEL_URL);
+            request.contentType = "application/x-www-form-urlencoded";
+            request.body = "token=" + urlEncode(appToken);
             return request;
         }
 

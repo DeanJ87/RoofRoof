@@ -1,4 +1,5 @@
 #include "BenchMode.h"
+#include "BuildTarget.h"
 #include "ConnectionBudget.h"
 #include "FirmwareMarker.h"
 #include "HeapReserve.h"
@@ -129,7 +130,7 @@ namespace SQM
         if (!discoveryPacer.running() || !mqttClient->mayWrite())
             return;
         // Spec 048: not into a heap a network return has already cut up.
-        const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
         if (!ConnectionBudget::backgroundFits(largest, NetState::phase() != ConnectionBudget::ReturnPhase::Settled))
             return;
         const uint32_t now = millis();
@@ -252,9 +253,9 @@ namespace SQM
             // maxAllocHeap also count the IRAM heap (32-bit access only, about
             // 59 KB here), which malloc and new never use.
             JsonObject heap8 = doc.createNestedObject("heap8Bit");
-            heap8["free"] = heap_caps_get_free_size(MALLOC_CAP_8BIT);
-            heap8["largest"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
-            heap8["minFree"] = heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT);
+            heap8["free"] = heap_caps_get_free_size(SQM::HEAP_CAPS);
+            heap8["largest"] = heap_caps_get_largest_free_block(SQM::HEAP_CAPS);
+            heap8["minFree"] = heap_caps_get_minimum_free_size(SQM::HEAP_CAPS);
             heap8["reserveSpent"] = HeapSafe::reserve().spent(); // spec 038
             // Spec 045: the lowest largest block over the last 15 and 60
             // minutes (one reading a second; ten while a network return is

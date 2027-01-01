@@ -16,6 +16,12 @@ Decisions behind [plan.md](plan.md). Each records what was chosen, why, and what
   the step, so `platformio.ini` sets `CONFIG_ASYNC_TCP_PRIORITY=3`: above the loop (1), below the
   roof (5), which stays below the esp_timer task (22) that runs the watchdog. (The first version of
   this decision assumed AsyncTCP ran at 3 without setting it; the PR review caught it.)
+- **Amended (fix 054, spec 054 FR-013)**: priority 20. On the ESP32-S3-ETH the Ethernet MAC's
+  receive task (priority 15, no core affinity, polling the W5500 over SPI) and Arduino's network
+  event task (19, core 1) outranked the step, and the step's own log lines waited on the
+  busy-waited console; a close faulted on a step 101 ms late. The step now outranks every task that
+  can share its core but the IPC tasks (24), stays below esp_timer (22, core 0), and logs nothing:
+  the main loop writes its lines.
 - **Alternatives**: a hardware timer ISR stepping the logic (ADC reads and a mutex aren't ISR-safe,
   and the logic's floating point would run in the ISR); stepping from `loop()` (shares the loop
   with Wi-Fi, MQTT and alert work, which the constitution rules out); 10 ms (no benefit: the logic's
@@ -46,6 +52,9 @@ Decisions behind [plan.md](plan.md). Each records what was chosen, why, and what
 - **Rationale**: independent of the control task (another core, another task), so a hung or
   starved control task can't hold the motor on. EN low is enough to switch the IBT-2 off
   (constitution I).
+- **Amended (fix 054)**: the limit is spec 002's step-gap limit, now 200 ms (ten steps): one step
+  held up by the system no longer faults a move and loses its position, and a stalled task still
+  has EN low within about 210 ms.
 - **Alternatives**: the system task watchdog alone (its timeout is 30 s, shared with the loop);
   the ESP32 RTC watchdog (resets the chip: EN falls by the pull-down, but the fault cause is lost
   and the reset takes longer). The task watchdog is still added as a second line (FR-009).
@@ -184,6 +193,8 @@ Decisions behind [plan.md](plan.md). Each records what was chosen, why, and what
   plus one 20 ms step, inside the 100 ms unsupervised limit the watchdog itself enforces.
   `roof.maxWatchdogBeatAgeMs` in the status shows the worst age seen, and the bench check confirms
   the margin under WiFi load.
+- **Amended (fix 054)**: 100 ms. The ESP32-S3-ETH showed 38 ms at rest, too close to 50; a stopped
+  watchdog is still caught within 100 ms plus one step, inside the 200 ms step-gap limit.
 
 ## R16. A close always wins over a flash write (added after the second review)
 

@@ -13,18 +13,20 @@ a 5 V buffer for the IBT-2's control lines with pull-downs that hold the motor o
 conditioning for the Hall sensor, the 12 V supply sense, the current sense and the park switches, on JST-XH and
 pluggable-terminal connectors.
 
-!!! warning "Firmware for the v2.0 board is not released yet"
-    The current firmware builds for the classic ESP32 only: an [ESP32 DevKit or a WT32-ETH01 on the carrier v1](wiring.md).
-    Support for the ESP32-S3-ETH and the v2.0 board's pin preset is a separate, upcoming change. You can order and
-    build the board now, but don't wire it to a roof until the firmware supports it.
+!!! warning "The ESP32-S3-ETH has its own firmware build"
+    The ESP32-S3-ETH runs its own build (`esp32s3eth`, layout `s3e16`), not the classic ESP32's image
+    ([Flashing](../getting-started/flashing.md#esp32-s3-eth-on-the-carrier-v20)). Its pins are the preset
+    **ESP32-S3-ETH + carrier v2** ([Wiring](wiring.md#esp32-s3-eth-roofroof-carrier-v20)). Check the board on the bench
+    ([Commissioning](commissioning.md#the-esp32-s3-eth-on-the-carrier-v20)) before you wire it to a roof.
 
     There is no RoofRoof release yet (no GitHub release or tag exists), for any board: firmware is built from
     source as [BUILD.md](https://github.com/DeanJ87/RoofRoof/blob/main/BUILD.md) describes.
 
-!!! note "The other hardware pages are for v1 and the DevKit"
-    [Wiring](wiring.md), the [quick bench test](quick-bench-test.md), the [commissioning guide](commissioning.md)
-    and [calibration](calibration.md) give pin numbers and commissioning readings for the ESP32 DevKit and the
-    WT32-ETH01 carrier v1. For the v2.0 board use the [connector table](#v20-connectors) and the
+!!! note "The other hardware pages"
+    [Wiring](wiring.md#esp32-s3-eth-roofroof-carrier-v20) has the v2.0 board's pins and
+    [Commissioning](commissioning.md#the-esp32-s3-eth-on-the-carrier-v20) its bench checks. The
+    [quick bench test](quick-bench-test.md) and [calibration](calibration.md) give readings for the ESP32 DevKit
+    and the WT32-ETH01 carrier v1. For the v2.0 board use the [connector table](#v20-connectors) and the
     [v2.0 measurements](#check-the-board-before-first-power) on this page; the general rules on those pages (the EN
     pull-down, the star ground, the Hall noise rules) still apply.
 

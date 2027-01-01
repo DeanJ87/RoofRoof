@@ -142,6 +142,10 @@ namespace SQM
             return alertDispatcher ? alertDispatcher->outcome(id) : AlertDispatcher::Outcome::Failed;
         }
 
+        // The least stack the alert task has had left (0: it hasn't run), for
+        // the crash snapshot. Any task.
+        uint32_t alertStackLeast() const { return alertDispatcher ? alertDispatcher->stackLeastBytes() : 0; }
+
         // Broadcast status data to /ws/status clients.
         void broadcastStatusData();
         void broadcastStatusIfDue(uint32_t now);
@@ -299,6 +303,10 @@ namespace SQM
         Alerts::AlertEngine alertEngine;
         RoofConditions roofConditions;
         bool roofAnnouncedRestored = false;
+        // Alerts off means off: whether Pushover could send at the last pass,
+        // and the app token it would cancel the emergencies with.
+        bool pushoverWasLive = false;
+        std::string pushoverCancelToken;
         void keepRoofAnnounced();
 
         // When alerts go out (SQMeter spec 021): the send mode and the pause
@@ -358,6 +366,7 @@ namespace SQM
         void watchClients(Alerts::AlertInputs &inputs, const Config &cfg, const std::string &localTime);
         void sendAlerts(const Core::AlertStep &step, const Config &cfg);
         void sendQueuedAlerts();
+        void watchAlertSwitches(const AlertsConfig &alerts);
 
         // What the settings dependencies need to know (lib/SettingsDeps).
         Deps::Facts settingsFacts() const;

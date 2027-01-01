@@ -37,7 +37,13 @@ namespace SQM
             HeldTripped,  // asked on, held low: the watchdog tripped
             HeldUnarmed,  // asked on, held low: not armed (or no PWM)
             HeldWatchdog, // asked on, held low: the watchdog's heartbeat is stale
+            HeldSupply,   // asked on from off, held low: the supply sense below its minimum or unreadable (spec 054)
         };
+
+        // Spec 054: the control task, every step before the output is applied:
+        // whether the supply allows switching on (Driver::supplyAllowsDrive).
+        // False until the first step.
+        void supplyReading(bool allowsDrive);
 
         // Sets the pins to `outputs`. Switching on: the other direction's PWM
         // to 0, then this direction's, then EN; switching off: EN first. EN is

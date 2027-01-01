@@ -293,6 +293,71 @@ void test_the_sequence_unable_to_move_raises_needs_person_with_reminders(void)
     TEST_ASSERT_TRUE(has(alert.message, "Timeout 61.0 s > 60.0 s"));
 }
 
+// The S3's crash loop: a device restarting every minute raised "Roof needs a
+// person" at every start. The alert kept across the restart (RTC memory) holds
+// the reminder interval per cause; a different cause, or the interval over,
+// alerts again.
+namespace
+{
+    // One start: restores what the last one kept, runs, returns what it keeps.
+    KeptNeedsPerson start(const KeptNeedsPerson &kept, const RoofIo::Snapshot &roof, uint64_t runMs, int &alerts)
+    {
+        Watch w;
+        w.watcher.restore(kept);
+        w.run(roof, 0, runMs);
+        alerts += w.alerts;
+        return w.watcher.kept(runMs);
+    }
+} // namespace
+
+void test_a_restart_loop_raises_the_restart_alert_once_per_interval()
+{
+    int alerts = 0;
+    KeptNeedsPerson kept;
+    for (int boot = 0; boot < 20; ++boot) // twenty starts, 65 s each: about 22 minutes
+        kept = start(kept, between(), 65000, alerts);
+    TEST_ASSERT_EQUAL(1, alerts);
+    TEST_ASSERT_EQUAL_UINT8(2, kept.cause);                     // the position unknown
+    TEST_ASSERT_UINT32_WITHIN(25000, 20u * 65000u, kept.ageMs); // time running only
+    for (int boot = 0; boot < 10; ++boot)                       // past 30 min: the reminder, once
+        kept = start(kept, between(), 65000, alerts);
+    TEST_ASSERT_EQUAL(2, alerts);
+}
+
+void test_a_kept_alert_lets_the_reminder_come_on_time()
+{
+    int alerts = 0;
+    const KeptNeedsPerson kept{2, static_cast<uint32_t>(REMIND - 60000)}; // raised 29 min ago
+    Watch w;
+    w.watcher.restore(kept);
+    w.run(between(), 0, 50000);
+    TEST_ASSERT_EQUAL(0, w.alerts); // not at the start
+    w.run(between(), 51000, 70000);
+    TEST_ASSERT_EQUAL(1, w.alerts); // the reminder, 30 min after the first
+    TEST_ASSERT_TRUE(has(w.last.title, "Still: "));
+    (void)alerts;
+}
+
+void test_a_different_cause_or_an_old_one_alerts_at_the_restart()
+{
+    int alerts = 0;
+    start(KeptNeedsPerson{3, 1000}, between(), 10000, alerts); // kept: roof open; now: position unknown
+    TEST_ASSERT_EQUAL(1, alerts);
+    start(KeptNeedsPerson{2, static_cast<uint32_t>(REMIND)}, between(), 10000, alerts); // the interval is over
+    TEST_ASSERT_EQUAL(2, alerts);
+    const KeptNeedsPerson none = start(KeptNeedsPerson{2, 1000}, closed(), 10000, alerts); // closed: nothing to say
+    TEST_ASSERT_EQUAL(2, alerts);
+    TEST_ASSERT_EQUAL_UINT8(0, none.cause); // and nothing kept
+}
+
+void test_the_kept_record_check()
+{
+    const KeptNeedsPerson kept{2, 123456};
+    TEST_ASSERT_NOT_EQUAL(keptNeedsPersonCheck(kept), keptNeedsPersonCheck(KeptNeedsPerson{2, 123457}));
+    TEST_ASSERT_NOT_EQUAL(keptNeedsPersonCheck(kept), keptNeedsPersonCheck(KeptNeedsPerson{3, 123456}));
+    TEST_ASSERT_NOT_EQUAL(0u, keptNeedsPersonCheck(KeptNeedsPerson{}));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -307,5 +372,9 @@ int main(int, char **)
     RUN_TEST(test_the_close_sequence_unable_to_move_shows_and_the_sequence_reminds);
     RUN_TEST(test_the_sequence_unable_to_move_raises_needs_person_with_reminders);
     RUN_TEST(test_stopped_part_way_says_the_roof_and_the_beams);
+    RUN_TEST(test_a_restart_loop_raises_the_restart_alert_once_per_interval);
+    RUN_TEST(test_a_kept_alert_lets_the_reminder_come_on_time);
+    RUN_TEST(test_a_different_cause_or_an_old_one_alerts_at_the_restart);
+    RUN_TEST(test_the_kept_record_check);
     return UNITY_END();
 }

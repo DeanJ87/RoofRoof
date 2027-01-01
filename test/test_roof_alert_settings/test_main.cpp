@@ -104,22 +104,30 @@ void test_roof_event_round_trip_and_old_config()
     TEST_ASSERT_EQUAL_UINT8(2, old->alerts.clientLost.level);
 }
 
-void test_critical_level_floor_in_validation()
+// Owner decision 2026-12-31: any level for any event, the critical ones
+// included (the picker offered only urgent and wake me for them); the test box
+// alert alone is capped at urgent (spec 022).
+void test_every_level_for_every_event_in_validation()
 {
-    for (const char *key : {"mount_not_parked", "roof_not_closed"})
+    for (const char *key :
+         {"mount_not_parked",
+          "roof_not_closed",
+          "needs_person",
+          "move_fault",
+          "supply_low",
+          "unsafe_closing",
+          "roof_closed",
+          "safety_lost",
+          "nina_lost",
+          "client_lost"})
     {
-        for (int level = 0; level <= 2; ++level)
-            TEST_ASSERT_EQUAL_STRING_MESSAGE(
-                "Alerts: the roof's critical alerts are urgent or wake me", rejectReason(levelJson(key, level)).c_str(), key);
-        TEST_ASSERT_EQUAL_STRING("", rejectReason(levelJson(key, 3)).c_str());
-        TEST_ASSERT_EQUAL_STRING("", rejectReason(levelJson(key, 4)).c_str());
+        for (int level = 0; level <= 4; ++level)
+            TEST_ASSERT_EQUAL_STRING_MESSAGE("", rejectReason(levelJson(key, level)).c_str(), key);
         TEST_ASSERT_TRUE(rejectReason(levelJson(key, 5)).size() > 0);
     }
-    for (const char *key : {"move_fault", "supply_low", "unsafe_closing", "roof_closed", "safety_lost", "nina_lost"})
-    {
-        TEST_ASSERT_EQUAL_STRING_MESSAGE("", rejectReason(levelJson(key, 0)).c_str(), key);
-        TEST_ASSERT_TRUE(rejectReason(levelJson(key, 5)).size() > 0);
-    }
+    for (int level = 0; level <= 3; ++level)
+        TEST_ASSERT_EQUAL_STRING("", rejectReason(levelJson("test_box", level)).c_str());
+    TEST_ASSERT_EQUAL_STRING("Alerts: the test box alert is at most urgent", rejectReason(levelJson("test_box", 4)).c_str());
 }
 
 void test_full_roof_templates_fit()
@@ -179,20 +187,22 @@ void test_settings_documents_are_not_cut_short()
 
 // --- Critical alerts at send (FR-003 to FR-005) ---
 
-void test_critical_level_floor_at_send()
+void test_critical_level_at_send_is_the_setting()
 {
-    for (Alerts::AlertType type : {Alerts::AlertType::MountNotParked, Alerts::AlertType::RoofNotClosed})
+    for (Alerts::AlertType type : {Alerts::AlertType::MountNotParked, Alerts::AlertType::RoofNotClosed, Alerts::AlertType::NeedsPerson})
         for (uint8_t level = 0; level <= 6; ++level)
         {
             Config cfg = Config::createDefault();
-            cfg.alerts.mountNotParked.level = level; // as if stored without the rule
+            cfg.alerts.mountNotParked.level = level; // above 4: as if stored out of range
             cfg.alerts.roofNotClosed.level = level;
-            // The pause, grace and master switch are not inputs here at all.
-            cfg.alerts.enabled = (level % 2) == 0;
+            cfg.alerts.needsPerson.level = level;
+            cfg.alerts.enabled = true;
             const Alerts::Alert out = Core::finishCriticalAlert(fromSequence(type), Core::AlertSources{cfg}, CLOCK);
-            const Alerts::AlertLevel want = level >= 4 ? Alerts::AlertLevel::Wake : Alerts::AlertLevel::Urgent;
-            TEST_ASSERT_EQUAL(static_cast<int>(want), static_cast<int>(out.level));
+            const int want = level > 4 ? 4 : level;
+            TEST_ASSERT_EQUAL(want, static_cast<int>(out.level));
             TEST_ASSERT_EQUAL(static_cast<int>(type), static_cast<int>(out.type));
+            // Off: raised, never sent.
+            TEST_ASSERT_EQUAL(level != 0, Core::criticalGoesOut(out, cfg.alerts, true));
         }
 }
 
@@ -322,8 +332,7 @@ void test_samples_for_every_roof_event()
         TEST_ASSERT_EQUAL_STRING(key, Alerts::alertTypeName(sample->type));
         const Alerts::Alert test = Core::buildTestAlert(sample, {1, "", "", "{reason}"}, Core::AlertSources{cfg}, CLOCK);
         TEST_ASSERT_NOT_NULL_MESSAGE(strstr(test.message.c_str(), "(example)"), key);
-        const int want = Alerts::isCritical(sample->type) ? static_cast<int>(Alerts::AlertLevel::Urgent) : 1;
-        TEST_ASSERT_EQUAL_MESSAGE(want, static_cast<int>(test.level), key);
+        TEST_ASSERT_EQUAL_MESSAGE(1, static_cast<int>(test.level), key); // the level asked for, critical or not
     }
     // A critical sample with wording that drops the reason still carries it.
     const Alerts::Alert parked =
@@ -331,25 +340,24 @@ void test_samples_for_every_roof_event()
     TEST_ASSERT_NOT_NULL(strstr(parked.message.c_str(), "This is how"));
 }
 
-// A stored critical level below urgent, or a silent sound, is raised on load:
-// the stored alert channels must survive (they are what the alert goes to).
-void test_stored_critical_setting_is_raised_not_dropped()
+// A stored level out of range is brought into it on load, never a reason to
+// drop the stored alert channels; a quiet level or a silent sound is the
+// owner's choice, kept as stored (owner decision 2026-12-31).
+void test_stored_levels_are_kept_or_clamped_not_dropped()
 {
     Config cfg = Config::createDefault();
     std::string error;
     const std::string stored = "{\"alerts\":{\"enabled\":false,\"events\":{\"mount_not_parked\":{\"level\":1,\"sound\":\"none\"},"
                                "\"roof_not_closed\":{\"level\":9}},\"ntfy\":{\"enabled\":true,\"topic\":\"t\"}}}";
     TEST_ASSERT_TRUE_MESSAGE(Config::applyJson(stored, cfg, false, &error), error.c_str());
-    TEST_ASSERT_EQUAL_UINT8(3, cfg.alerts.mountNotParked.level);
-    TEST_ASSERT_EQUAL_STRING("", cfg.alerts.mountNotParked.sound.c_str());
+    TEST_ASSERT_EQUAL_UINT8(1, cfg.alerts.mountNotParked.level);
+    TEST_ASSERT_EQUAL_STRING("none", cfg.alerts.mountNotParked.sound.c_str());
     TEST_ASSERT_EQUAL_UINT8(4, cfg.alerts.roofNotClosed.level);
     TEST_ASSERT_TRUE(cfg.alerts.ntfyEnabled);
-    // From the API (strict), the same is refused.
+    // From the API (strict), a quiet level and a silent sound are accepted.
     Config api = Config::createDefault();
-    TEST_ASSERT_FALSE(Config::applyJson(levelJson("mount_not_parked", 1), api, true, &error));
-    TEST_ASSERT_EQUAL_STRING(
-        "Alerts: the roof's critical alerts can't be silent or vibrate only",
-        rejectReason("{\"alerts\":{\"events\":{\"roof_not_closed\":{\"sound\":\"vibrate\"}}}}").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(Config::applyJson(levelJson("mount_not_parked", 1), api, true, &error), error.c_str());
+    TEST_ASSERT_EQUAL_STRING("", rejectReason("{\"alerts\":{\"events\":{\"roof_not_closed\":{\"sound\":\"vibrate\"}}}}").c_str());
 }
 
 // Settings stored before spec 007 near the size limit still load; only a
@@ -392,18 +400,20 @@ void test_overlong_critical_message_uses_the_built_in_text()
     TEST_ASSERT_EQUAL_STRING(in.message.c_str(), out.message.c_str());
 }
 
-void test_silent_stored_sound_is_sent_audible()
+void test_stored_sound_is_sent_as_chosen()
 {
     Config cfg = Config::createDefault();
     cfg.alerts.mountNotParked.sound = "none";
     TEST_ASSERT_EQUAL_STRING(
-        "", Core::finishCriticalAlert(fromSequence(Alerts::AlertType::MountNotParked), Core::AlertSources{cfg}, CLOCK).sound.c_str());
+        "none", Core::finishCriticalAlert(fromSequence(Alerts::AlertType::MountNotParked), Core::AlertSources{cfg}, CLOCK).sound.c_str());
 }
 
-// SC-001: every combination of the master switch and sending (pause, send
-// mode, grace) for every type: critical always goes out; everything else,
-// spec 022's test box alert included, only when both allow it.
-void test_critical_alerts_go_out_in_every_state()
+// SC-001, as the owner decided on 2026-12-31: alerts off means off. Every
+// combination of the master switch and sending (pause, send mode, grace) for
+// every type: nothing with the master switch off, critical included; with it
+// on, critical always; everything else, spec 022's test box alert included,
+// only while sending.
+void test_alerts_off_means_off_in_every_state()
 {
     AlertsConfig alerts = Config::createDefault().alerts;
     for (size_t i = 0; i < Alerts::ALERT_TYPE_COUNT; ++i)
@@ -412,9 +422,17 @@ void test_critical_alerts_go_out_in_every_state()
             {
                 const Alerts::AlertType type = static_cast<Alerts::AlertType>(i);
                 alerts.enabled = enabled != 0;
-                const bool want = Alerts::isCritical(type) || (enabled && sending);
+                const bool want = enabled && (Alerts::isCritical(type) || sending);
                 TEST_ASSERT_EQUAL_MESSAGE(want, Core::alertGoesOut(type, alerts, sending != 0), Alerts::alertTypeName(type));
             }
+    // The critical sink's own check: the master switch off holds a critical
+    // alert at wake me as well.
+    Config cfg = Config::createDefault();
+    cfg.alerts.enabled = false;
+    const Alerts::Alert out = Core::finishCriticalAlert(fromSequence(Alerts::AlertType::NeedsPerson), Core::AlertSources{cfg}, CLOCK);
+    TEST_ASSERT_FALSE(Core::criticalGoesOut(out, cfg.alerts, true));
+    cfg.alerts.enabled = true;
+    TEST_ASSERT_TRUE(Core::criticalGoesOut(out, cfg.alerts, false)); // past the pause
 }
 
 // A critical message at the 1024-byte cap keeps its text in the MQTT and
@@ -443,10 +461,10 @@ int main(int, char **)
     UNITY_BEGIN();
     RUN_TEST(test_roof_event_defaults);
     RUN_TEST(test_roof_event_round_trip_and_old_config);
-    RUN_TEST(test_critical_level_floor_in_validation);
+    RUN_TEST(test_every_level_for_every_event_in_validation);
     RUN_TEST(test_full_roof_templates_fit);
     RUN_TEST(test_settings_documents_are_not_cut_short);
-    RUN_TEST(test_critical_level_floor_at_send);
+    RUN_TEST(test_critical_level_at_send_is_the_setting);
     RUN_TEST(test_critical_built_in_wording_and_sound);
     RUN_TEST(test_critical_custom_wording_keeps_the_reason);
     RUN_TEST(test_critical_reminder_title_keeps_still);
@@ -454,12 +472,12 @@ int main(int, char **)
     RUN_TEST(test_the_override_alert_has_no_setting);
     RUN_TEST(test_engine_roof_alerts_get_their_settings);
     RUN_TEST(test_samples_for_every_roof_event);
-    RUN_TEST(test_stored_critical_setting_is_raised_not_dropped);
+    RUN_TEST(test_stored_levels_are_kept_or_clamped_not_dropped);
     RUN_TEST(test_large_stored_alerts_still_load);
     RUN_TEST(test_reason_kept_when_the_template_only_looks_like_it_uses_it);
     RUN_TEST(test_overlong_critical_message_uses_the_built_in_text);
-    RUN_TEST(test_silent_stored_sound_is_sent_audible);
-    RUN_TEST(test_critical_alerts_go_out_in_every_state);
+    RUN_TEST(test_stored_sound_is_sent_as_chosen);
+    RUN_TEST(test_alerts_off_means_off_in_every_state);
     RUN_TEST(test_long_critical_message_survives_the_payload);
     RUN_TEST(test_overlong_critical_title_uses_the_built_in_one);
     return UNITY_END();

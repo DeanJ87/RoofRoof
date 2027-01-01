@@ -138,6 +138,7 @@ namespace SQM
             return;
         // Spec 030: an attempt restored mid-way was already wanted: no new hold.
         weatherHold.startFired();
+        holdRestored = true; // fix 054: the log names it
         Logger::warn(
             TAG,
             "Close sequence carries on after the restart (%s, %u s)",
@@ -266,7 +267,9 @@ namespace SQM
         }
         in.raining = CloseSeq::rainForLapse(reasons); // spec 044: what autoClose.personStopLapse "rain" counts
         const bool wasFired = weatherHold.fired();
+        weatherSafeNow = in.weatherSafe; // fix 054: the verdict, before the hold
         in.weatherSafe = weatherHold.update(step);
+        holdRestored = holdRestored && weatherHold.fired();
         if (weatherHold.fired() != wasFired)
             Logger::info(TAG, "%s", weatherHold.fired() ? "Weather hold: the automatic close is wanted" : "Weather hold: clear");
         RoofIo::WeatherHoldStatus shown;
@@ -274,7 +277,8 @@ namespace SQM
         const uint64_t left = weatherHold.leftMs();
         shown.leftSeconds = left == CloseSeq::WeatherHold::NOT_HOLDING ? -1 : static_cast<int32_t>((left + 999) / 1000);
         shown.fired = weatherHold.fired();
-        armedLeftMs.store(clampMs(weatherHold.clearsInMs())); // spec 052
+        shown.clearSeconds = static_cast<int32_t>(std::min<uint64_t>((weatherHold.clearsInMs() + 999) / 1000, INT32_MAX)); // fix 054
+        armedLeftMs.store(clampMs(weatherHold.clearsInMs()));                                                              // spec 052
         armedHoldMs.store(clampMs(weatherHold.lengthMs()));
         armedNow.store(weatherHold.fired());
         std::lock_guard<std::mutex> held(daylightLock);
@@ -429,7 +433,7 @@ namespace SQM
             if (decision.event == CloseSeq::Event::Started && decision.daylight)
                 Logger::info(TAG, "Close sequence started: daylight, %s", Daylight::describe(daylightView).c_str());
             else if (decision.event == CloseSeq::Event::Started)
-                Logger::info(TAG, "Close sequence started: %s", weather.c_str());
+                Logger::info(TAG, "Close sequence started: %s", startedCause(weather).c_str());
             else
                 Logger::info(TAG, "Close sequence: %s", CloseSeq::eventName(decision.event));
             return;

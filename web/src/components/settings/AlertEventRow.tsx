@@ -1,7 +1,7 @@
 import { ComponentChildren, FunctionalComponent } from 'preact';
 import type { AlertEventKey, AlertEventSetting } from '../../types';
 import type { DepEntry } from '../../lib/settingsDeps';
-import { isCriticalEvent, levelOptionsFor, isPending, soundOptions, type AlertsView } from './alertsShared';
+import { levelOptionsFor, isPending, soundOptions, type AlertsView } from './alertsShared';
 import { AlertTemplateEditor, AlertTestNote } from './AlertTemplateEditor';
 import { ActionButton, DepNote, SelectInput } from './controls';
 import { InfoTip } from '../ui';
@@ -35,16 +35,16 @@ const SoundSelect: FunctionalComponent<{ view: AlertsView; eventKey: AlertEventK
     <SelectInput
       value={event.sound}
       ariaLabel={t('settings.alerts.soundFor', { label })}
-      options={soundOptions(event.sound, t('settings.alerts.default'), isCriticalEvent(key))}
+      options={soundOptions(event.sound, t('settings.alerts.default'))}
       disabled={off}
       onChange={(v) => view.set(['events', key, 'sound'], v)}
     />
   );
 };
 
-// One "Notify me when" row: level, Pushover sound, Test and the wording. The
-// roof's critical events (spec 007) offer Urgent and Wake me only, and stay
-// editable while alerts are off: they are sent anyway.
+// One "Notify me when" row: level, Pushover sound, Test and the wording. Every
+// level for every event (the test box alert: up to Urgent); like every row,
+// not editable while alerts are off: nothing is sent then.
 export const AlertEventRow: FunctionalComponent<AlertEventRowProps> = ({
   view,
   eventKey: key,
@@ -55,8 +55,7 @@ export const AlertEventRow: FunctionalComponent<AlertEventRowProps> = ({
   onEdit,
 }) => {
   const { set } = view;
-  const critical = isCriticalEvent(key);
-  const off = view.off && !critical;
+  const off = view.off;
   const event = view.alerts.events[key];
   const entry = view.dep(`alerts.events.${key}.level`);
   // Can't be raised from Off while what it needs is missing (FR-005).

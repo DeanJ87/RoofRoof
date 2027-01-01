@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <driver/gpio.h>
 
+#include "BuildTarget.h"
 #include "EthernetLink.h"
 #include "EthernetProbe.h"
 #include "Logger.h"
@@ -20,11 +21,15 @@ namespace SQM
             bool chipPsram = false;
             bool chosen = false;
             bool probed = false;
-            Board::BoardId detected = Board::BoardId::Esp32Devkit;
+            // The S3 build has one board (spec 054); the classic ESP32's is probed for.
+            Board::BoardId detected = BuildTarget::S3ETH ? Board::BoardId::Esp32S3Eth : Board::BoardId::Esp32Devkit;
 
             // FR-034: nothing driven yet, so the probe meets every pin as reset left it.
+            // Never on the S3: the WT32-ETH01 probe would drive GPIO16 (RPWM) and 18 (L_IS).
             void detectBoard()
             {
+                if (BuildTarget::S3ETH)
+                    return;
                 if (chipPsram)
                 {
                     Logger::warn(TAG, "Not probing for a WT32-ETH01 (PSRAM uses GPIO16)");
@@ -59,8 +64,8 @@ namespace SQM
             inEffect = config.pins;
             chosen = !storedRejected && inEffect.preset != Board::Preset::Unset;
             // A WT32 in WiFi only doesn't start Ethernet: probe so a DevKit map can still be refused.
-            const bool wt32WifiOnly =
-                chosen && inEffect.board == Board::BoardId::Wt32Eth01 && config.network.mode == NetworkConfig::Mode::Wifi;
+            const bool wt32WifiOnly = !BuildTarget::S3ETH && chosen && inEffect.board == Board::BoardId::Wt32Eth01 &&
+                                      config.network.mode == NetworkConfig::Mode::Wifi;
             if (!chosen || wt32WifiOnly)
                 detectBoard();
             decided = Board::bootPins(inEffect, facts(), storedRejected);
@@ -113,11 +118,13 @@ namespace SQM
 
         Board::Facts facts()
         {
-            return Board::facts(board(), chipPsram);
+            return Board::facts(board(), chipPsram, BuildTarget::CHIP);
         }
 
         bool wt32Evidence()
         {
+            if (BuildTarget::S3ETH)
+                return false; // a W5500, not a LAN8720
             return EthernetLink::started() || (probed && detected == Board::BoardId::Wt32Eth01);
         }
 
@@ -138,7 +145,7 @@ namespace SQM
 
         bool ethernetBoard()
         {
-            return board() == Board::BoardId::Wt32Eth01;
+            return board() == Board::BoardId::Wt32Eth01 || board() == Board::BoardId::Esp32S3Eth;
         }
     } // namespace PinSetup
 } // namespace SQM

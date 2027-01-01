@@ -13,6 +13,7 @@
 // Pure: time and inputs come in, the weather as the sequence sees it goes out.
 
 #include <cstdint>
+#include <string>
 
 #include "SafetyInput.h"
 
@@ -79,5 +80,11 @@ namespace SQM
             bool isFired = false;
             bool counting = false; // the last step was unsafe
         };
+
+        // Fix 054: what started the close, for the log. While the weather reads
+        // unsafe, its own text; once it reads safe again, the fired hold, with
+        // the safe spell still needed (and, `restored`, that it was armed by an
+        // attempt restored after a restart): never just "safe".
+        std::string startedCause(bool weatherSafeNow, const std::string &weatherText, const WeatherHold &hold, bool restored);
     } // namespace CloseSeq
 } // namespace SQM

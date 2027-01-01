@@ -14,7 +14,7 @@ namespace SQM
 {
     namespace RoofIo
     {
-        // "Supply 10.9 V < 11.0 V", "Control step 140 ms late > 100 ms (watchdog)"; "" for no fault.
+        // "Supply 10.9 V < 11.0 V", "Control step 240 ms late > 200 ms (watchdog)"; "" for no fault.
         std::string describeFault(const FaultRecord &record);
         // A refused open or close: "Supply 10.9 V < 11.0 V", "A fault is latched: ...".
         std::string describeRefusal(const Roof::CommandResult &result);

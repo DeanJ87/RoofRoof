@@ -106,6 +106,11 @@ namespace SQM
         CloseSeq::Decision carryOut(const CloseSeq::Decision &decision, SafetyInputs &safety, RoofControl &roof, std::string &refusal);
         void keep();
         void report(const CloseSeq::Decision &decision, const CloseSeq::Reasons &reasons, const std::string &weather);
+        // Fix 054: what started the close (CloseSeq::startedCause), for its log line.
+        std::string startedCause(const std::string &weather) const
+        {
+            return CloseSeq::startedCause(weatherSafeNow, weather, weatherHold, holdRestored);
+        }
         void countClosed(CloseSeq::Phase before, const CloseSeq::Decision &decision);
         void logHoldEnd(CloseSeq::Phase before, const CloseSeq::Inputs &in) const;
         void updateConditions(const RoofIo::Snapshot &snap, SafetyInputs &safety);
@@ -128,7 +133,9 @@ namespace SQM
         AlertOut alertOut;
         // Spec 030: the needs-a-person watcher (main loop) and its status copy.
         CloseSeq::NeedsPerson needsPerson;
-        bool needsPersonHeld = false; // the last step: a needs_person condition held
+        bool needsPersonHeld = false;     // the last step: a needs_person condition held
+        bool needsPersonRestored = false; // the alert kept across the restart was handed to needsPerson
+        void keepNeedsPerson(uint64_t nowMs);
         mutable std::mutex needsPersonLock;
         RoofIo::NeedsPersonStatus needsPersonShown;
         CloseSeq::Phase loggedPhase = CloseSeq::Phase::Idle;
@@ -151,6 +158,8 @@ namespace SQM
         uint32_t daylightClosedCount = 0; // daylight episodes that ended closed since start
         Alerts::RoofInputs roofConditions;
         CloseSeq::WeatherHold weatherHold;     // spec 030, main loop
+        bool weatherSafeNow = false;           // fix 054: the verdict the hold last saw (main loop)
+        bool holdRestored = false;             // fix 054: the hold fired by an attempt restored after a restart
         CloseSeq::NinaLostWatch ninaLostWatch; // spec 030 (autoClose.ninaLostClose), main loop
         RoofIo::WeatherHoldStatus holdShown;   // its status copy, under daylightLock
     };

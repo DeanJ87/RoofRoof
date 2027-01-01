@@ -176,15 +176,18 @@ void test_stored_settings_with_both_still_load(void)
     TEST_ASSERT_TRUE(c.testBox.park);
 }
 
-void test_the_test_box_alert_is_never_off(void)
+// Owner decision 2026-12-31: any level for any event, the test box alert's
+// off included; only wake me stays out (spec 022: never an emergency).
+void test_the_test_box_alert_may_be_off_never_wake_me(void)
 {
+    TEST_ASSERT_TRUE(Config::fromJson(R"({"alerts":{"events":{"test_box":{"level":0}}}})").has_value());
+    TEST_ASSERT_TRUE(Config::fromJson(R"({"alerts":{"events":{"test_box":{"level":3}}}})").has_value());
     TEST_ASSERT_EQUAL_STRING(
-        "Alerts: the test box alert can't be off", saveError(R"({"alerts":{"events":{"test_box":{"level":0}}}})").c_str());
-    TEST_ASSERT_TRUE(Config::fromJson(R"({"alerts":{"events":{"test_box":{"level":1}}}})").has_value());
+        "Alerts: the test box alert is at most urgent", saveError(R"({"alerts":{"events":{"test_box":{"level":4}}}})").c_str());
     AlertsConfig a = Config::createDefault().alerts;
     a.testBox.level = 0;
-    a.raiseCriticalToMinimum(); // stored settings: raised, never refused
-    TEST_ASSERT_EQUAL_UINT8(1, a.testBox.level);
+    a.clampEventLevels(); // stored settings: kept
+    TEST_ASSERT_EQUAL_UINT8(0, a.testBox.level);
 }
 
 // Bench regression: settings stored by spec 021 (no testBox, no park.requestPark),
@@ -565,7 +568,7 @@ int main(int, char **)
     RUN_TEST(test_the_park_bypass_never_beside_a_nina_address);
     RUN_TEST(test_the_weather_bypass_never_beside_an_sqmeter_source);
     RUN_TEST(test_stored_settings_with_both_still_load);
-    RUN_TEST(test_the_test_box_alert_is_never_off);
+    RUN_TEST(test_the_test_box_alert_may_be_off_never_wake_me);
     RUN_TEST(test_a_save_over_settings_stored_before_spec_022);
     RUN_TEST(test_turning_a_bypass_on_starts_the_deadline);
     RUN_TEST(test_the_deadline_needs_the_clock);

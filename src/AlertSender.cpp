@@ -1,4 +1,5 @@
 #include "AlertDispatcher.h"
+#include "BuildTarget.h"
 #include "AlertDelivery.h"
 #include "AlertRootCA.h"
 #include "DualStackClient.h"
@@ -42,12 +43,12 @@ namespace SQM
 
         uint32_t freeHeap()
         {
-            return static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+            return static_cast<uint32_t>(heap_caps_get_free_size(SQM::HEAP_CAPS));
         }
 
         uint32_t largestBlock()
         {
-            return static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            return static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
         }
 
         // Plain http also reaches IPv6 literals and IPv6-only names (SQMeter spec 015).
@@ -228,6 +229,13 @@ namespace SQM
                          (channel == AlertChannel::Webhook && isHttps(job.cfg.webhookUrl));
         for (;;)
         {
+            // Alerts off means off: a channel switched off (or the master
+            // switch) since this was queued, or while it waited, sends nothing.
+            if (!job.cancelEmergency && !job.personTest && (liveChannels.load() & alertChannelBit(channel)) == 0)
+            {
+                setStatus(job.recordId, channel, DeliveryStatus::Skipped, "Alerts switched off");
+                return;
+            }
             if (!NetState::online())
             {
                 setStatus(job.recordId, channel, DeliveryStatus::Skipped, "Not connected to a network");
@@ -354,6 +362,9 @@ namespace SQM
 
     bool AlertDispatcher::post(const Job &job, AlertChannel channel, std::string &detail, uint32_t &freeDuring)
     {
+        if (job.cancelEmergency)
+            return httpPost(
+                Delivery::pushoverCancelRequest(job.cfg.pushoverAppToken), TlsTrust{false, PUSHOVER_ROOT_CA_PEM}, detail, freeDuring);
         if (channel == AlertChannel::Pushover)
         {
             const Delivery::HttpRequest request = Delivery::pushoverRequest(

@@ -146,18 +146,30 @@ void test_switch_mappings(void)
 
 void test_watchdog_trips_only_above_the_limit(void)
 {
-    TEST_ASSERT_FALSE(watchdogExpired(1100, 1000));
-    TEST_ASSERT_TRUE(watchdogExpired(1101, 1000));
-    TEST_ASSERT_EQUAL_UINT32(100, WATCHDOG_LIMIT_MS);
+    TEST_ASSERT_FALSE(watchdogExpired(1200, 1000));
+    TEST_ASSERT_TRUE(watchdogExpired(1201, 1000));
+    // Fix 054: a step 101 ms after the last (move 58) no longer trips it.
+    TEST_ASSERT_FALSE(watchdogExpired(1101, 1000));
+    TEST_ASSERT_EQUAL_UINT32(200, WATCHDOG_LIMIT_MS);
     TEST_ASSERT_EQUAL_UINT32(Roof::MAX_STEP_GAP_MS, WATCHDOG_LIMIT_MS);
     TEST_ASSERT_TRUE(watchdogExpired(1051, 1000, 50));
+}
+
+// Fix 054: a late step with the motor on is logged well before the limit.
+void test_a_late_step_is_worth_a_log_line(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(60, LATE_STEP_LOG_MS);
+    TEST_ASSERT_FALSE(lateStepWorthLogging(true, 59));
+    TEST_ASSERT_TRUE(lateStepWorthLogging(true, 60));
+    TEST_ASSERT_FALSE(lateStepWorthLogging(false, 5000)); // at rest: flash writes, not the watchdog's business
+    TEST_ASSERT_EQUAL_STRING("Control step 101 ms after the last with the motor on (watchdog at 200 ms)", lateStepText(101).c_str());
 }
 
 void test_watchdog_across_the_wrap(void)
 {
     const uint32_t last = 0xFFFFFFFFu - 40;
-    TEST_ASSERT_FALSE(watchdogExpired(last + 100, last));
-    TEST_ASSERT_TRUE(watchdogExpired(last + 101, last));
+    TEST_ASSERT_FALSE(watchdogExpired(last + 200, last));
+    TEST_ASSERT_TRUE(watchdogExpired(last + 201, last));
     TEST_ASSERT_EQUAL_UINT32(101, stepGapMs(last + 101, last));
 }
 
@@ -317,6 +329,7 @@ int main(int, char **)
     RUN_TEST(test_switch_mappings);
     RUN_TEST(test_watchdog_trips_only_above_the_limit);
     RUN_TEST(test_watchdog_across_the_wrap);
+    RUN_TEST(test_a_late_step_is_worth_a_log_line);
     RUN_TEST(test_watchdog_step_after_now_is_no_gap);
     RUN_TEST(test_fault_record_round_trips_every_kind_and_cause);
     RUN_TEST(test_fault_record_keeps_nan);

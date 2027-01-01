@@ -88,13 +88,16 @@ namespace SQM
                     std::string("The roof is closing or was stopped while closing: ") + remoteName(origin) + " can't reverse a close"};
             }
 
-            // Spec 052 (finding F39): a remote Open the armed close would undo at
-            // once is refused, not accepted and reversed. With the weather unsafe
-            // the gate says so instead.
+            // Spec 052 (finding F39): an Open the armed close would undo at once
+            // is refused, not accepted and reversed. Fix 054 (F39b, the owner's
+            // decision): a person's too, as a web Open after a restart was
+            // accepted and closed again at once. With the weather unsafe the
+            // gate says so instead (and a person's confirmed open past it
+            // empties the hold, so nothing closes it behind them).
             CommandCheck closeArmedRefusal(
                 Roof::Command command, Roof::Origin origin, const GateInputs &gates, const CommandContext &context)
             {
-                if (!remoteOrigin(origin) || command != Roof::Command::Open || !context.closeArmed.armed ||
+                if (origin == Roof::Origin::Automatic || command != Roof::Command::Open || !context.closeArmed.armed ||
                     gates.weather != Safety::Verdict::Safe)
                     return CommandCheck{};
                 return CommandCheck{false, CLOSE_ARMED_REASON, closeArmedText(origin, context.closeArmed)};
@@ -118,9 +121,10 @@ namespace SQM
         {
             const uint32_t holdS = (armed.holdMs + 999) / 1000;
             const uint32_t leftS = (armed.leftMs + 999) / 1000;
-            return std::string("The automatic close is still armed after unsafe weather and would close the roof again at once: ") +
-                   remoteName(origin) + " can't open it until the weather has been safe for " + std::to_string(holdS) + " s (" +
-                   std::to_string(leftS) + " s left)";
+            const std::string who = remoteOrigin(origin) ? std::string(remoteName(origin)) + " can't open it" : "the roof can't open";
+            return "Weather hold: " + std::to_string(leftS) +
+                   " s left. The automatic close is still armed after unsafe weather and would close the roof again at once: " + who +
+                   " until the weather has been safe for " + std::to_string(holdS) + " s";
         }
 
         bool remoteOrigin(Roof::Origin origin)

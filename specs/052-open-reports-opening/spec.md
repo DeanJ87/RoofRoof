@@ -56,6 +56,8 @@ person stops it.
 - The roof already open: an Open is accepted (nothing to do), armed or not.
 - A person's Open from the web UI while armed: unchanged (accepted; the close takes over). F39b's
   choice (refuse it too, or an override that stands the close down) is the owner's.
+  **Amended (constitution 12.7.0, spec 054 FR-016)**: the owner chose to refuse it too, with the
+  same reason (`closeArmed`) and "Weather hold: 40 s left. ..." text.
 - A Close is never refused for this.
 - The armed flag is handed from the close sequence's step (10 a second) to the roof's checks; a
   stale "armed" after it clears refuses once more with "0 s left".

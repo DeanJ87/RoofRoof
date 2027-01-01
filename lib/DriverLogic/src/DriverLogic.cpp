@@ -1,5 +1,7 @@
 #include "DriverLogic.h"
 
+#include <cmath>
+
 namespace SQM
 {
     namespace Driver
@@ -29,6 +31,18 @@ namespace SQM
             if (benchBuild)
                 return Outputs();
             return logical;
+        }
+
+        bool supplyAllowsDrive(float supplyVolts, float minSupplyVolts)
+        {
+            return std::isfinite(supplyVolts) && supplyVolts >= minSupplyVolts;
+        }
+
+        Outputs supplyGated(const Outputs &wanted, const Outputs &current, bool supplyOk)
+        {
+            if (anyOn(wanted) && !anyOn(current) && !supplyOk)
+                return Outputs();
+            return wanted;
         }
     } // namespace Driver
 } // namespace SQM

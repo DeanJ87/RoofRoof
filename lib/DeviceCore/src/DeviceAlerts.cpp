@@ -99,12 +99,10 @@ namespace SQM
                 return value;
             }
 
-            // A critical event's level: the setting's, never below urgent
-            // (constitution II and III; spec 007 FR-003).
+            // A critical event's level: the setting's, any of off to wake me
+            // (owner decision 2026-12-31: the owner chooses every level).
             Alerts::AlertLevel criticalLevel(uint8_t level)
             {
-                if (level < AlertsConfig::MIN_CRITICAL_LEVEL)
-                    level = AlertsConfig::MIN_CRITICAL_LEVEL;
                 return static_cast<Alerts::AlertLevel>(level > 4 ? 4 : level);
             }
         } // namespace
@@ -158,10 +156,17 @@ namespace SQM
 
         bool alertGoesOut(Alerts::AlertType type, const AlertsConfig &alerts, bool sending)
         {
-            // The roof's critical alerts: past the master switch, the pause,
-            // the send mode and the grace (spec 005 FR-014, spec 007 FR-004).
-            // Everything else, the test box's included, waits for both.
-            return Alerts::isCritical(type) || (alerts.enabled && sending);
+            // Alerts off means off (owner decision 2026-12-31): with the master
+            // switch off nothing goes out, the roof's critical alerts included.
+            // With it on, the critical alerts still pass the pause, the send
+            // mode and the grace (spec 005 FR-014, spec 007 FR-004); everything
+            // else, the test box's included, waits for both.
+            return alerts.enabled && (Alerts::isCritical(type) || sending);
+        }
+
+        bool criticalGoesOut(const Alerts::Alert &finished, const AlertsConfig &alerts, bool sending)
+        {
+            return finished.level != Alerts::AlertLevel::Off && alertGoesOut(finished.type, alerts, sending);
         }
 
         std::vector<Alerts::Alert> alertsToSend(const std::vector<Alerts::Alert> &outgoing, const AlertsConfig &alerts, bool sending)
@@ -183,8 +188,7 @@ namespace SQM
                 alert.level = Alerts::AlertLevel::Urgent;
             if (setting == nullptr)
                 return alert;
-            // Never silent (spec 007): a silent or vibrate-only sound uses the default.
-            alert.sound = AlertsConfig::audibleSound(setting->sound) ? setting->sound : std::string();
+            alert.sound = setting->sound;
             applyCriticalTemplate(alert, *setting, alertVars(sources, alert, clock));
             return alert;
         }

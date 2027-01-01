@@ -84,7 +84,7 @@ CONSTRAINTS = {
     ("status", ("alerts", "recentRevision")): {"type": "integer", "minimum": 0},
     ("status", ("configRevision",)): {"type": "integer", "minimum": 0},
     ("status", ("firmware", "product")): {"const": "roofroof"},
-    ("status", ("firmware", "layout")): {"enum": ["l2", "other"]},  # FirmwareImage::layoutOf
+    ("status", ("firmware", "layout")): {"enum": ["l2", "s3e16", "other"]},  # FirmwareImage::layoutOf
     ("status", ("wifi", "ipv6", "addresses", "[]", "scope")): {"enum": ["link-local", "unique-local", "global"]},
     # The roof section (spec 003, lib/RoofLogic and lib/RoofIoLogic names).
     ("status", ("roof", "state")): {"enum": ["unknown", "closed", "open", "opening", "closing", "stopped", "error"]},
@@ -158,15 +158,15 @@ CONSTRAINTS = {
     ("config", ("setup", "state")): {"enum": ["new", "offered", "done"]},
     ("config", ("setup", "step")): {"type": "integer", "minimum": 0, "maximum": 9},
     # Spec 023: the pins and Ethernet blocks, and the settings' pins and network groups.
-    ("status", ("pins", "preset")): {"enum": ["devkit", "wt32-carrier-v1", "custom", "unset"]},
-    ("status", ("pins", "board")): {"enum": ["esp32-devkit", "wt32-eth01"]},
+    ("status", ("pins", "preset")): {"enum": ["devkit", "wt32-carrier-v1", "s3eth-carrier-v2", "custom", "unset"]},
+    ("status", ("pins", "board")): {"enum": ["esp32-devkit", "wt32-eth01", "esp32-s3-eth"]},
     ("status", ("ethernet", "mode")): {"enum": ["auto", "ethernet", "wifi"]},
-    ("config", ("pins", "preset")): {"enum": ["devkit", "wt32-carrier-v1", "custom", "unset"]},
-    ("config", ("pins", "board")): {"enum": ["esp32-devkit", "wt32-eth01"]},
+    ("config", ("pins", "preset")): {"enum": ["devkit", "wt32-carrier-v1", "s3eth-carrier-v2", "custom", "unset"]},
+    ("config", ("pins", "board")): {"enum": ["esp32-devkit", "wt32-eth01", "esp32-s3-eth"]},
     ("config", ("network", "mode")): {"enum": ["auto", "ethernet", "wifi"]},
     ("config", ("pins", "parkAPullup")): {"enum": ["internal", "external"]},
     ("config", ("pins", "parkBPullup")): {"enum": ["internal", "external"]},
-    ("config", ("analog", "preset")): {"enum": ["devkit-bench", "wt32-carrier-v1.1", "custom"]},
+    ("config", ("analog", "preset")): {"enum": ["devkit-bench", "wt32-carrier-v1.1", "s3eth-carrier-v2", "custom"]},
     # GET /api/roof/inputs (lib/SafetyInputLogic InputsReport names).
     ("roof-inputs", ("weather", "verdict")): {"enum": ["safe", "unsafe", "unknown"]},
     ("roof-inputs", ("weather", "http", "state")): {"enum": SOURCE_STATES},

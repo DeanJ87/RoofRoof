@@ -5,6 +5,7 @@
 #include <mutex>
 
 #include "ConfigPins.h"
+#include "BuildTarget.h"
 #include "EthernetLink.h"
 #include "EthernetProbe.h"
 #include "Logger.h"
@@ -42,6 +43,7 @@ namespace SQM
                 if (EthernetLink::present())
                 {
                     e.mode = Board::EthernetFacts::Mode::Running;
+                    e.w5500 = BuildTarget::S3ETH;
                     e.started = EthernetLink::started();
                     e.phyFound = e.started;
                     e.link = EthernetLink::linkUp();
@@ -49,13 +51,13 @@ namespace SQM
                     e.speedMbps = EthernetLink::speedMbps();
                     return e;
                 }
-                if (PinSetup::board() == Board::BoardId::Wt32Eth01)
+                if (PinSetup::ethernetBoard())
                 {
-                    e.mode = Board::EthernetFacts::Mode::SkippedWifiOnly; // the board's own PHY, deliberately off
+                    e.mode = Board::EthernetFacts::Mode::SkippedWifiOnly; // the board's own Ethernet, deliberately off
                     return e;
                 }
-                if (PinSetup::psram())
-                    return e; // SkippedPsram
+                if (BuildTarget::S3ETH || PinSetup::psram())
+                    return e; // SkippedPsram: never the WT32-ETH01 probe on the S3 (spec 054)
                 const Board::PinMap &pins = PinSetup::running();
                 for (uint8_t pin : {Board::ETH_CLOCK, Board::ETH_POWER, Board::ETH_MDIO, Board::ETH_MDC})
                     for (size_t i = 0; i < Board::FUNCTION_COUNT; ++i)

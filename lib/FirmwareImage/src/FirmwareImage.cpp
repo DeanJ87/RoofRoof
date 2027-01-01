@@ -18,7 +18,11 @@ namespace SQM
 
         std::string layoutOf(uint32_t appSlotSize, uint32_t fsSize)
         {
-            return appSlotSize == APP_SLOT_SIZE && fsSize == FS_SIZE ? LAYOUT : OTHER_LAYOUT;
+            if (appSlotSize == APP_SLOT_SIZE && fsSize == FS_SIZE)
+                return LAYOUT;
+            if (appSlotSize == S3ETH_APP_SLOT_SIZE && fsSize == S3ETH_FS_SIZE)
+                return LAYOUT_S3ETH;
+            return OTHER_LAYOUT;
         }
 
         std::array<uint8_t, MAGIC_SIZE> magic()

@@ -19,6 +19,7 @@
 #include <memory>
 #include <new>
 
+#include "BuildTarget.h"
 #include "DeviceCore.h"
 #include "FlashGuard.h"
 #include "Logger.h"
@@ -244,32 +245,33 @@ namespace SQM
             pending.reset();
         }
 
-        void snapshot(const char *roofState, uint32_t roofStackFree)
+        void snapshot(const char *roofState, uint32_t roofStackFree, uint32_t alertsStackLeft)
         {
             static uint32_t last = 0;
             static TaskHandle_t network = nullptr;
             static TaskHandle_t poll = nullptr;
-            static TaskHandle_t alerts = nullptr;
             const uint32_t now = millis();
             if (last != 0 && now - last < SNAPSHOT_EVERY_MS)
                 return;
             last = now | 1;
-            // Looked up until found (each lookup walks the task lists).
-            for (auto *entry : {&network, &poll, &alerts})
+            // Looked up until found (each lookup walks the task lists). Only
+            // tasks that live as long as the firmware: a handle kept for one
+            // that deletes itself (the alert task) is read after it is freed.
+            for (auto *entry : {&network, &poll})
                 if (*entry == nullptr)
-                    *entry = xTaskGetHandle(entry == &network ? "async_tcp" : entry == &poll ? "safetyPoll" : "alerts");
+                    *entry = xTaskGetHandle(entry == &network ? "async_tcp" : "safetyPoll");
             const time_t epoch = time(nullptr);
             snap.magic = 0;
             snap.uptimeMs = uptimeMs();
             snap.epoch = static_cast<int64_t>(epoch) >= Core::CLOCK_VALID_EPOCH ? static_cast<uint32_t>(epoch) : 0;
             snap.freeHeap = ESP.getFreeHeap();
             snap.minFreeHeap = ESP.getMinFreeHeap();
-            snap.largestBlock = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            snap.largestBlock = static_cast<uint32_t>(heap_caps_get_largest_free_block(SQM::HEAP_CAPS));
             snap.stackLoop = static_cast<uint16_t>(uxTaskGetStackHighWaterMark(nullptr));
             snap.stackRoof = roofStackFree < Crash::STACK_UNKNOWN ? static_cast<uint16_t>(roofStackFree) : Crash::STACK_UNKNOWN;
             snap.stackNetwork = stackLeft(network);
             snap.stackPoll = stackLeft(poll);
-            snap.stackAlerts = stackLeft(alerts);
+            snap.stackAlerts = Crash::stackField(alertsStackLeft);
             snap.pad = 0;
             Crash::copyText(snap.roof, sizeof(snap.roof), roofState);
             Crash::seal(snap);

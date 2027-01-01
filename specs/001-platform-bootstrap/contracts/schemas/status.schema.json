@@ -242,6 +242,7 @@
           "type": "string",
           "enum": [
             "l2",
+            "s3e16",
             "other"
           ]
         },
@@ -547,7 +548,8 @@
           "type": "string",
           "enum": [
             "esp32-devkit",
-            "wt32-eth01"
+            "wt32-eth01",
+            "esp32-s3-eth"
           ]
         },
         "preset": {
@@ -555,6 +557,7 @@
           "enum": [
             "devkit",
             "wt32-carrier-v1",
+            "s3eth-carrier-v2",
             "custom",
             "unset"
           ]
@@ -1046,6 +1049,9 @@
         "weatherHold": {
           "type": "object",
           "properties": {
+            "clearSeconds": {
+              "type": "integer"
+            },
             "countedSeconds": {
               "type": "integer"
             },
@@ -1057,12 +1063,13 @@
             }
           },
           "required": [
+            "clearSeconds",
             "countedSeconds",
             "fired",
             "leftSeconds"
           ],
           "additionalProperties": false,
-          "description": "Spec 030: the automatic close's weather hold: unsafe seconds added up, seconds left before the close is wanted (-1: not counting), whether it has fired."
+          "description": "Spec 030: the automatic close's weather hold: unsafe seconds added up, seconds left before the close is wanted (-1: not counting), whether it has fired, and (fix 054) once fired the safe seconds still needed before it clears (0: not fired)."
         },
         "weatherText": {
           "type": "string"

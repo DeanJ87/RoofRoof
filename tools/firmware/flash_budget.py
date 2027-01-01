@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Firmware flash budget (coding standard SIZE-04, SQMeter spec 027 FR-001..FR-003).
 
-For each firmware build (ENVS: the one ESP32 DevKit build), compares
+For each firmware build (ENVS: the ESP32 DevKit build and, spec 054, the ESP32-S3-ETH build), compares
 firmware.bin with the app slot of that build's own partition table (board_build.partitions in platformio.ini):
 
 - warns (GitHub annotation) above 90% of the slot, fails above 95%, listing
@@ -44,7 +44,7 @@ FAIL_LEVEL = 0.95
 STALE_TOLERANCE_BYTES = 2 * 1024
 BASELINE_PATH = "tools/firmware/size-baseline.json"
 REASON_KEY = "overBudgetReason"
-ENVS = ("esp32dev",)
+ENVS = ("esp32dev", "esp32s3eth")
 TOP = 10
 
 

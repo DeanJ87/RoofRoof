@@ -101,7 +101,7 @@ export const mockConfig: Config = {
     personStopLapse: 'never',
     stopHoldMinutes: 5,
   },
-  ui: { confirmOpenClose: false },
+  ui: { confirmOpenClose: false, statusLedPercent: 10 },
   diag: { enabled: false, keepSummaries: false, mqtt: false },
   // Spec 023: an ESP32 DevKit with its preset chosen (mocks/pins.ts serves a WT32 or a new device for tests).
   pins: {

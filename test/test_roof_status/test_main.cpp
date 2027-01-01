@@ -183,6 +183,8 @@ void test_status_closed_roof(void)
     TEST_ASSERT_TRUE(roof.containsKey("maxStepGapMs"));
     TEST_ASSERT_TRUE(roof.containsKey("maxWatchdogBeatAgeMs"));
     TEST_ASSERT_EQUAL_STRING("off", roof["simulation"]); // spec 011: the real roof
+    // Fix 054: the weather hold's safe seconds still needed once fired (an Open is refused meanwhile).
+    TEST_ASSERT_EQUAL(0, roof["weatherHold"]["clearSeconds"].as<int>());
 }
 
 // Spec 011 FR-013, FR-026: a simulated roof says which.

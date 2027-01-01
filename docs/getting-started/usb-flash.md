@@ -55,3 +55,5 @@ If the device comes up as the **RoofRoof-Setup** hotspot instead, its settings d
 | Settings (NVS) and boot data | 20 KB and 8 KB |
 
 The two firmware slots are what let an update be written while the old firmware keeps running, and rolled back if the new one fails to start. Every release file is built for this layout; the device refuses one made for another ([Updates](../user-guide/ota.md#how-an-update-works)).
+
+The ESP32-S3-ETH has 16 MB of flash and its own layout, **`s3e16`** (4 MB firmware slots, 1 MB for the web UI). Its first flash is on [Flashing](flashing.md#esp32-s3-eth-on-the-carrier-v20).

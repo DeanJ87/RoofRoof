@@ -54,8 +54,9 @@ namespace SQM
         };
 
         // Inbound HTTP connections (requests not yet finished; a WebSocket
-        // counts until its upgrade) at once. 8 is what the TCP budget leaves
-        // HTTP (httpReserve()). In a return's window 3, then 4 until it is
+        // counts until its upgrade) at once. 8 is what the classic ESP32's TCP
+        // budget leaves HTTP (httpReserve()); the S3 leaves 14 but keeps the
+        // same cap, as each request's reply is built in internal RAM. In a return's window 3, then 4 until it is
         // settled; past the first only while the largest block is at least
         // RETURN_ACCEPT_BLOCK_BYTES (the soak's floor: a status reply's 12 KB
         // beside it would cut into it). The clients turned away retry; easing

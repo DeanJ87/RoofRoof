@@ -73,7 +73,7 @@ Each decision: what was chosen, why, and what else was considered.
 
 - **Decision**: fault kinds `timeout`, `didNotLeave`, `wrongMagnet`, `hallRail`, `overCurrent`,
   `currentUnreadable`, `supplyLow`, `lateStep`, `driveBudget`, `external`. Over-current and supply low (or
-  unreadable) must last 250 ms while driving; a late step is a gap > 100 ms between steps while
+  unreadable) must last 250 ms while driving; a late step is a gap > 100 ms (fix 054: 200 ms) between steps while
   driving; the others act on the step they are seen (Hall ones after the 3-reading confirmation).
   Each records the measured value and the limit: elapsed and timeout (ms), amps and limit, volts and
   minimum, raw counts and rail, gap and allowed gap.
@@ -97,7 +97,7 @@ fault; current, supply → fault; else the profile's duty. 5. Idle: follow the H
 
 - **Decision**: settings are the roof's measured facts and preferences (roadmap list plus the open
   direction, the leave time and the supply minimum). Fixed: dead time 500 ms, confirmation 3
-  readings, hysteresis 40 counts, rails 30/4065, confirm time 250 ms, allowed gap 100 ms.
+  readings, hysteresis 40 counts, rails 30/4065, confirm time 250 ms, allowed gap 100 ms (fix 054: 200 ms, spec 054 FR-013).
 - **Rationale**: the fixed values describe the ADC, the driver and the control loop, not the roof;
   the constitution's "never constants" covers travel, speed and the Hall thresholds, which are
   settings. Each fixed value is a named `constexpr` in `RoofSettings.h` with its reason.

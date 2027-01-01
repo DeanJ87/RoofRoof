@@ -300,6 +300,12 @@
       "int": true,
       "min": 1,
       "max": 720
+    },
+    {
+      "path": "ui.statusLedPercent",
+      "int": true,
+      "min": 0,
+      "max": 15
     }
   ]
 }
