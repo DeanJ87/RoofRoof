@@ -399,8 +399,8 @@ namespace
         if (roll < 9500)
             return 20;
         if (roll < 9998)
-            return rng.between(1, 99);
-        return rng.between(100, 160);
+            return rng.between(1, MAX_STEP_GAP_MS - 1);
+        return rng.between(MAX_STEP_GAP_MS, MAX_STEP_GAP_MS + 60);
     }
 
     void randomCommand(Controller &roof, Observer &obs, Random &rng, uint32_t nowMs)

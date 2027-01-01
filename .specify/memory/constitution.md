@@ -1,6 +1,19 @@
 <!--
 Sync Impact Report
-- Version: 12.5.0 -> 12.6.0 (MINOR: Principle III gains a rule for what
+- Version: 12.6.0 -> 12.7.0 (MINOR: Principle III's armed-close refusal of an Open now covers a
+  person's Open too. Nothing is relaxed: an Open that was accepted is now refused while the close
+  that would undo it is armed.)
+- Modified: III. Unsafe Ends Closed. An Open from anyone but the automatic close (a person's from the
+  web UI or the REST API as well as Alpaca and MQTT) is refused while the automatic close is armed,
+  saying how long is left ("Weather hold: 40 s left"). A person's confirmed open past unsafe weather
+  is unchanged: it empties the hold.
+- Risk: none added. A person who wants the roof open at once after unsafe weather waits out the
+  hold's safe spell (at most `autoClose.unsafeHoldSeconds`); before, the roof opened and closed again.
+- Why: finding F39b, left to the owner in 12.3.0. The owner decided it (2027-01-01) after a web Open
+  on the S3 board was accepted after a restart and the armed close closed the roof again at once.
+- Templates: no change. Docs: docs/user-guide/close-on-unsafe.md, docs/user-guide/alpaca.md,
+  docs/api/rest.md, specs/052-open-reports-opening/spec.md, specs/054-esp32-s3-eth/spec.md.
+- Earlier: 12.5.0 -> 12.6.0 (MINOR: Principle III gains a rule for what
   "raise a critical alert" means against the owner's alert switches. Raising is unchanged: every
   critical alert I-III require is still raised, logged, kept in the recent alerts and shown on the
   status. Delivery past the alerts master switch was never a principle rule, only a spec rule
@@ -823,10 +836,10 @@ Doubt about the weather MUST resolve to "unsafe".
 - Losing every way to confirm the park while unsafe leaves the roof open and raises a critical
   alert. The alert path MUST NOT depend on the device that failed where another path exists.
 - The roof MUST NOT open by itself. Opening is always a person's or a client's command, and it is
-  refused while the verdict is unsafe, except a person's confirmed open. An automation's open
-  (Alpaca, MQTT) is also refused while the automatic close is armed (12.3.0: the weather hold has
-  fired and the weather hasn't yet been safe for its length), saying how long is left: the close
-  would undo it at once.
+  refused while the verdict is unsafe, except a person's confirmed open. Any open (Alpaca, MQTT,
+  and since 12.7.0 a person's) is also refused while the automatic close is armed (12.3.0: the
+  weather hold has fired and the weather hasn't yet been safe for its length), saying how long is
+  left: the close would undo it at once.
 - **A person's confirmed open.** A person (authenticated) may open past daylight, past the
   weather source's own report of unsafe for anything but rain, and (10.0.0, Principle II) past the
   park, naming each reason after they are listed. Rain, a failed rain sensor and any doubt about a source (missing, stale, unreachable,
@@ -1070,4 +1083,4 @@ The platform is copied from SQMeter, not shared, because this project has a fixe
   admit no such exception.
 - Each PR description notes which principles the change touches and how they were satisfied.
 
-**Version**: 12.6.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-31
+**Version**: 12.7.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2027-01-01

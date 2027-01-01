@@ -414,7 +414,7 @@ namespace SQM
         benchSettings();
 #endif
         applyOutput();
-        notice = "Roof settings applied";
+        addNotice("Roof settings applied");
     }
 
     void RoofControl::setSafety(

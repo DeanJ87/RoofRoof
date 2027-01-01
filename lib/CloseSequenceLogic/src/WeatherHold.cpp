@@ -67,5 +67,16 @@ namespace SQM
             }
             return !isFired;
         }
+
+        std::string startedCause(bool weatherSafeNow, const std::string &weatherText, const WeatherHold &hold, bool restored)
+        {
+            if (!weatherSafeNow || !hold.fired())
+                return weatherText;
+            const uint64_t holdS = (hold.lengthMs() + 999) / 1000;
+            const uint64_t leftS = (hold.clearsInMs() + 999) / 1000;
+            return std::string("weather hold") + (restored ? ", armed by an attempt restored after a restart" : "") +
+                   " (the weather reads safe but hasn't been safe for " + std::to_string(holdS) + " s: " + std::to_string(leftS) +
+                   " s left)";
+        }
     } // namespace CloseSeq
 } // namespace SQM

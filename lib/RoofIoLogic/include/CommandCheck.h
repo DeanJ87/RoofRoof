@@ -57,9 +57,9 @@ namespace SQM
             // Spec 027: the park set aside whoever asks (MoveGuard's "refused
             // only for the park" dry run; never used to run a command).
             bool parkAside = false;
-            // Spec 052: the automatic close is armed (CloseArmed). A remote Open
-            // is refused (CLOSE_ARMED_REASON) while the weather reads safe; a
-            // person's isn't (finding F39b, left to the owner).
+            // Spec 052: the automatic close is armed (CloseArmed). An Open from
+            // anyone but the automatic close is refused (CLOSE_ARMED_REASON)
+            // while the weather reads safe (fix 054: a person's too, F39b).
             CloseArmed closeArmed;
         };
 
@@ -69,11 +69,12 @@ namespace SQM
         uint8_t allowedOverrides(Roof::Command command, Roof::Origin origin, uint8_t requested);
 
         constexpr const char *CALIBRATING_REASON = "calibrating";
-        // Spec 052: a remote Open while the automatic close is armed.
+        // Spec 052: an Open while the automatic close is armed (fix 054: a person's too).
         constexpr const char *CLOSE_ARMED_REASON = "closeArmed";
-        // "The automatic close is still armed after unsafe weather and would close
-        // the roof again at once: an imaging app can't open it until the weather
-        // has been safe for 60 s (42 s left)".
+        // "Weather hold: 42 s left. The automatic close is still armed after unsafe
+        // weather and would close the roof again at once: an imaging app can't
+        // open it until the weather has been safe for 60 s" (a person's: "the
+        // roof can't open").
         std::string closeArmedText(Roof::Origin origin, const CloseArmed &armed);
         // Spec 019: open and close from anyone but the automatic close while a
         // person jogs the roof (the automatic close stops the jog first).
@@ -94,8 +95,8 @@ namespace SQM
         // (constitution II, III); then, for a remote client, no open while the roof
         // is closing, a close waits, or a close was stopped part-way (a client
         // never reverses a close); then the motion logic's dry run (position
-        // unknown, fault, supply...). Spec 052: a remote Open is also refused
-        // while the automatic close is armed (before the park gate, so it never
+        // unknown, fault, supply...). Spec 052: an Open (fix 054: a person's
+        // too) is also refused while the automatic close is armed (before the park gate, so it never
         // waits for a park it couldn't use). Spec 027: an Open or Close of a roof
         // already at that end (nothing moving) is accepted first, whatever the
         // checks say: there is nothing to do.

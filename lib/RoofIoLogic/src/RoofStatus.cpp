@@ -157,6 +157,7 @@ namespace SQM
             hold["countedSeconds"] = s.weatherHold.countedSeconds;
             hold["leftSeconds"] = s.weatherHold.leftSeconds;
             hold["fired"] = s.weatherHold.fired;
+            hold["clearSeconds"] = s.weatherHold.clearSeconds; // fix 054
         }
 
         void writeTestBox(JsonObject out, const TestBox::State &state)

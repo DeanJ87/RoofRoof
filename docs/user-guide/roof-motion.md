@@ -155,8 +155,10 @@ time a command arrived, and it also applies after start-up.
 ## Timeouts and faults
 
 Every move has a hard timeout: the time the profile needs for the distance to go, plus the
-**timeout margin**. A move from an unknown position gets the whole travel at the slow duty plus the
-margin. The speed at the slow duty is `roof.slowSpeedMmPerSecond`, measured by the
+**timeout margin**. A move from an unknown position gets the whole travel at the slow duty, plus 25 %
+while the slow speed is only worked out from the duty (10 % once it is measured), plus the margin: a
+motor at a low duty runs slower than its share of full speed (a roof at 35 % ran at 30 % of it, and
+timed out 3 s short of its magnet when the limit had no allowance). The speed at the slow duty is `roof.slowSpeedMmPerSecond`, measured by the
 [calibration run](calibration-run.md), and counts only while the slow duty is still the one it was
 measured at (`roof.slowSpeedDutyPercent`); until it is measured (0), or after the slow duty changes, the speed is taken as proportional
 to the duty, which a heavy roof's motor is not, so run the calibration before relying on moves from
@@ -181,11 +183,11 @@ person clears it. Each records what was measured and the limit it broke.
 | `overCurrent` | Current sense on, and the motor current at or above its limit for a quarter of a second |
 | `currentUnreadable` | Current sense on, and no current reading for a quarter of a second during a move |
 | `supplyLow` | The supply below its minimum, or unreadable, for a quarter of a second during a move |
-| `lateStep` | The control loop ran more than 100 ms late while the motor was on |
-| `driveBudget` | The motor has run toward one end, in total, for longer than the longest single move (the whole travel at the slow duty plus the margin) since a magnet was last read, for example a jammed roof stopped and restarted many times. Each direction is counted separately, so reversing once part-way never trips it. |
+| `lateStep` | Two control steps more than 200 ms apart while the motor was on |
+| `driveBudget` | The motor has run toward one end, in total, for longer than the longest single move (a move from an unknown position's timeout) since a magnet was last read, for example a jammed roof stopped and restarted many times. Each direction is counted separately, so reversing once part-way never trips it. |
 | `endTooEarly` | The target's magnet read before the estimate allowed it and not confirmed ([above](#an-end-magnet-must-be-plausible)). Measured: the estimated progress in percent; limit: **End believed from**. Raises **Roof needs a person** at once |
 | `noEndMagnet` | A move from a known position has driven **End magnet expected by** (`roof.endOverrunPercent`, default 115 %) of its expected time, and at least 3 s more, without its magnet: the magnet has shifted or the speed setting is too high. By then the roof creeps at the slow duty, so it isn't pushed into the end stop at speed until the timeout. A roof more than about 7 % slower than its speed setting creeps long enough to reach it: run the calibration, or raise the setting. Raises **Roof needs a person** at once |
-| `noMovement` | Driving showed no sign of moving for **Movement check time** (`roof.motionCheckSeconds`, default 10 s, twice that for a jog or calibration leg) after the first second: the supply never sagged by **Movement sag** (`roof.motionSagVolts`, default 0.2 V, in any reading: under load the reading is noisy and swings above and below it) and the Hall reading didn't change by 60 counts. The reading is flat between the magnets, so the sag is the usual sign: a moving roof sags it 0.8 to 1.1 V at full duty; a slow duty too low to turn the motor barely does. 0 V turns the check off. Raises **Roof needs a person** at once |
+| `noMovement` | Driving showed no sign of moving for **Movement check time** (`roof.motionCheckSeconds`, default 10 s, twice that for a jog or calibration leg) after the first second: the supply never sagged by **Movement sag** (`roof.motionSagVolts`, default 0.2 V, in any reading: under load the reading is noisy and swings above and below it; judged to the 0.01 V the fault shows, so a sag that reads as the setting counts) and the Hall reading didn't change by 60 counts. The reading is flat between the magnets, so the sag is the usual sign: a moving roof sags it 0.8 to 1.1 V at full duty; a slow duty too low to turn the motor barely does. 0 V turns the check off. Raises **Roof needs a person** at once |
 | `external` | Raised by the hardware layer; its `cause` says which: `watchdog` (the control task stopped stepping with the motor on), `watchdogStopped` (the watchdog timer itself stopped with the motor on), `parkInterlock` (the park confirmation was lost during a close) or `storedUnreadable` (the fault saved before a restart couldn't be read back) |
 
 A low supply at rest does not latch a fault: open and close are refused until it recovers. A
@@ -200,7 +202,7 @@ lets the [automatic close](close-on-unsafe.md#blind-close-when-the-hall-sensor-h
 else: never a person, Alpaca or MQTT) drive the roof towards closed on time alone:
 
 - the slow duty all the way, after the usual half-second dead time, for at most the move from an
-  unknown position's timeout (the whole travel at the slow speed plus the margin). Running out the
+  unknown position's timeout (the whole travel at the slow speed, plus its allowance, plus the margin). Running out the
   clock is not a fault;
 - the supply at rest is read just before the driver switches on. After the first second (the start-up
   surge is not judged), a sag of at least `roof.blindSagVolts` (default 2.0 V, 0.5 to 6.0) held for
@@ -283,13 +285,21 @@ The controller runs in its own task on the ESP32, apart from WiFi, the web serve
   the ADC can't tell the lowest currents from a broken wire, so it is off by default
   ([Calibration](../hardware/calibration.md#current-sense)).
 - **A watchdog** on the other processor core looks every 10 ms. If the motor is on and the task
-  hasn't stepped for more than 100 ms, it switches the driver off itself and keeps it off until the
-  task has latched an `external` fault with the cause `watchdog`. If the task hangs outright, the
-  system watchdog restarts the device, and the EN pull-down holds the driver off meanwhile. The
-  watchdog is itself watched: the driver can only switch on while its last check is at most 50 ms
-  old (a late check or two under WiFi load is fine), and if the controller wants the motor on when
-  it isn't, it latches `watchdogStopped` rather than wait silently. `roof.maxWatchdogBeatAgeMs`
-  shows the worst age seen.
+  hasn't stepped for more than 200 ms, it switches the driver off itself and keeps it off until the
+  task has latched an `external` fault with the cause `watchdog`. That is ten steps: one step held
+  up by the system doesn't stop a move (a move on the ESP32-S3-ETH once faulted at 101 ms, when the
+  limit was 100 ms), while a stalled task still has the motor off within about 210 ms, about 7 mm at
+  full speed. A step more than 60 ms after the last with the motor on is logged ("Control step 85 ms
+  after the last with the motor on"), so a drift towards the limit shows before it stops a move.
+  If the task hangs outright, the system watchdog restarts the device, and the EN pull-down holds
+  the driver off meanwhile. The watchdog is itself watched: the driver can only switch on while its
+  last check is at most 100 ms old (late checks under network load are fine), and if the controller
+  wants the motor on when it isn't, it latches `watchdogStopped` rather than wait silently.
+  `roof.maxWatchdogBeatAgeMs` shows the worst age seen.
+- **Nothing holds up a step.** The control task runs above every other task on its core but the
+  system's own (the Ethernet driver's and the network event tasks included), and it never waits on
+  the network, the flash while the roof moves, or the serial console: its log lines are written by
+  the main loop.
 - **A latched fault survives a restart.** It is saved within one step of being latched and latched
   again at start-up before the first step, with the flag that its one blind close has run. A saved record that can't be read back latches a fault
   of its own. Clearing the fault removes it.

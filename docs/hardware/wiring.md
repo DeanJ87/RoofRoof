@@ -141,7 +141,7 @@ The IBT-2 is a BTS7960 H-bridge. The firmware's output rules, enforced in one mo
 
 - **EN low means the driver is off.** With EN low the bridge ignores RPWM and LPWM.
 - **PWM at 20 kHz**, 8-bit duty, on the one direction's input; the other stays at 0. When the motor starts, the other input is set to 0 first and EN goes high last; when it stops, EN goes low first.
-- **A watchdog drops EN** if the control task hasn't stepped for more than 100 ms while the motor is on, without waiting for the task.
+- **A watchdog drops EN** if the control task hasn't stepped for more than 200 ms while the motor is on, without waiting for the task.
 - **Both PWM inputs low means stop.**
 - **RPWM and LPWM are never both non-zero.** A change of direction goes through stop first.
 

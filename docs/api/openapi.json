@@ -311,7 +311,8 @@
                     "weatherHold": {
                       "countedSeconds": 0,
                       "leftSeconds": -1,
-                      "fired": false
+                      "fired": false,
+                      "clearSeconds": 0
                     },
                     "parkWait": null,
                     "parkWaitEnded": null,
@@ -10867,6 +10868,9 @@
               "weatherHold": {
                 "type": "object",
                 "properties": {
+                  "clearSeconds": {
+                    "type": "integer"
+                  },
                   "countedSeconds": {
                     "type": "integer"
                   },
@@ -10878,12 +10882,13 @@
                   }
                 },
                 "required": [
+                  "clearSeconds",
                   "countedSeconds",
                   "fired",
                   "leftSeconds"
                 ],
                 "additionalProperties": false,
-                "description": "Spec 030: the automatic close's weather hold: unsafe seconds added up, seconds left before the close is wanted (-1: not counting), whether it has fired."
+                "description": "Spec 030: the automatic close's weather hold: unsafe seconds added up, seconds left before the close is wanted (-1: not counting), whether it has fired, and (fix 054) once fired the safe seconds still needed before it clears (0: not fired)."
               },
               "weatherText": {
                 "type": "string"

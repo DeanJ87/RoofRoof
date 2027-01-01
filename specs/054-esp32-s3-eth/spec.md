@@ -111,6 +111,47 @@ calibration is refused, and the firmware never switches GPIO16, 17 or 38 on from
 - **FR-012**: Docs (wiring, flashing, USB flash, pins, network, configuration, commissioning,
   troubleshooting, build & order), changelog, roadmap, heritage; constitution 12.5.0.
 
+### Field fixes from the first nights on the S3 board (2027-01-01)
+
+Moves 45-62 on the S3 board (firmware 0.1.0+dev.64277ae, `GET /api/diag/moves`).
+
+- **FR-013** (move 58: an automatic close faulted after 21 s, `external`/`watchdog`, "Control step
+  101 ms late > 100 ms", position unknown). The control task's priority assumed (spec 003 research
+  R1) that only the loop and AsyncTCP share its core; on the S3 the Ethernet MAC's receive task
+  (priority 15, no core affinity, polling the W5500 over SPI) and Arduino's network event task (19,
+  core 1) outrank it, and every log line it wrote waited on the console (UART0 at 115200 baud and
+  the USB-Serial-JTAG, both busy-waited, behind every other task's lines). The task now runs at
+  priority 20 (above those, below esp_timer 22 and the IPC tasks 24) and writes no log line: the
+  main loop logs its state changes and notices, queued (at most 1 KB) so a slow pass loses none.
+  The step-gap limit (the watchdog and spec 002's late step) is 200 ms instead of 100 ms, ten
+  steps: a stalled task still has EN low within about 210 ms (about 7 mm at full speed), inside the
+  250 ms the over-current and supply checks confirm over. The watchdog's own heartbeat may be
+  100 ms old instead of 50 ms (38 ms was seen at rest), still caught inside the step-gap limit. A
+  step 60 ms or more after the last with the motor on is logged. A fault still makes the position
+  unknown (constitution I).
+- **FR-014** (move 46: `noMovement` "measured 0.10 V, limit 0.10 V"). The movement check judges the
+  sag at the 0.01 V the fault reports: a sag that reads as `roof.motionSagVolts` counts as
+  movement. The other limits keep their comparisons: a timeout, the overrun and the drive budget
+  fault once reached (`measured` is the step that reached it), over-current at its limit (a safety
+  limit), the supply strictly below its minimum, a late step strictly over its limit.
+- **FR-015** (move 47: a close from an unknown position timed out at 174 140 ms, limit 174 139 ms,
+  about 3 s short of the closed magnet). The unknown-position timeout (and the blind close and the
+  drive budget, which share it) is the whole travel at the slow speed plus 25 % while that speed is
+  worked out from the duty (10 % once a calibration run has measured it), plus the margin. At 35 %
+  this roof ran at 30 % of its full speed; its limit is now about 215 s (was 174 s).
+- **FR-016** (a web Open accepted during the armed close after a restart, then closed again at
+  once; constitution 12.7.0). Every Open but the automatic close's is refused while the automatic
+  close is armed and the weather reads safe, with "Weather hold: 40 s left. ..." (reason
+  `closeArmed`); `roof.weatherHold.clearSeconds` gives the seconds, and the Roof card says **Open:
+  Weather hold**. The log's "Close sequence started: safe" now names the trigger: "weather hold
+  (the weather reads safe but hasn't been safe for 60 s: 40 s left)", with ", armed by an attempt
+  restored after a restart" when it was. The start-up window's missing reading stays doubt, held
+  like any other reason (constitution III, spec 030), so it starts a close only when no reading
+  comes within the hold; an attempt restored after a restart re-arms at once (spec 030).
+- Move 45 (`external`, measured 1, limit 0) was the park interlock: the fault's text in the status
+  and the log, "Park lost during the close: park not confirmed", is unchanged. The move log keeps
+  only the kind and the numbers (1 is the "park not confirmed" bit).
+
 ## Assumptions decided for the owner
 
 1. **Layout `s3e16`**: 4 MB app slots (room to grow), 1 MB LittleFS, the last 7 MB unallocated (a
@@ -143,7 +184,9 @@ calibration is refused, and the firmware never switches GPIO16, 17 or 38 on from
 ## Constitution rules relied on
 
 - I: the pins in effect, nothing driven with an invalid set (now including another chip's board),
-  EN low first; new rule (12.5.0) for the supply. Not relaxed.
+  EN low first; new rule (12.5.0) for the supply. Not relaxed. FR-013 keeps "a missed control-loop
+  deadline stops the motor"; the deadline's value (spec 002) is 200 ms.
+- III (12.7.0): FR-016 refuses a person's Open while the automatic close is armed; stricter, not relaxed.
 - Platform Constraints (12.5.0): two builds, two layouts, the S3 column, ADC2 for current sense.
 - V: the rules are pure (`lib/BoardLogic`, `lib/DriverLogic`, `lib/RoofIoLogic/StatusLed`,
   `lib/FirmwareImage`) and native-tested.

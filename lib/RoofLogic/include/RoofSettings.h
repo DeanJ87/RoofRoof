@@ -58,8 +58,12 @@ namespace SQM
         // than the motor's start-up surge, far shorter than a stall that heats it.
         constexpr uint32_t CONFIRM_MS = 250;
         // The longest gap between control steps while driving (spec 003 steps every
-        // 20 ms or faster); longer means the motor ran unsupervised.
-        constexpr uint32_t MAX_STEP_GAP_MS = 100;
+        // 20 ms or faster); longer means the motor ran unsupervised. Fix 054: 200 ms
+        // (was 100): ten steps, so one step held up by the system (a move on the
+        // ESP32-S3-ETH faulted at 101 ms) doesn't fault a move, while a stalled
+        // control task still has the driver off within about 210 ms, about 7 mm at
+        // full speed, and inside the 250 ms the over-current and supply checks confirm over.
+        constexpr uint32_t MAX_STEP_GAP_MS = 200;
         // A supply reading above this is not a 12 V system's: a wiring or ADC fault,
         // treated as unreadable (the supply minimum setting tops out at 15 V).
         constexpr float MAX_SUPPLY_READING_VOLTS = 16.0f;
@@ -93,6 +97,14 @@ namespace SQM
         constexpr uint32_t EARLY_END_PERSIST_MS = 1000;
         constexpr uint32_t EARLY_END_HOLD_MS = 5000;
         constexpr uint32_t END_OVERRUN_MIN_MS = 3000;
+        // Fix 054: a move from an unknown position (and the blind close and the
+        // drive budget, which share its limit) gets the whole travel at the slow
+        // speed plus this much more, then the timeout margin. A motor at a low
+        // duty runs slower than the duty's share of full speed (a roof at 35 %
+        // ran at 30 % of it and timed out about 3 s short of its magnet), so the
+        // allowance is larger while that speed is only estimated from the duty.
+        constexpr uint32_t SLOW_ALLOWANCE_ESTIMATED_PERCENT = 25;
+        constexpr uint32_t SLOW_ALLOWANCE_MEASURED_PERCENT = 10;
         // Spec 036: the movement check ignores the start-up surge (as the blind
         // close does) and counts a Hall change this large as movement.
         constexpr uint16_t MOTION_HALL_COUNTS = 60;
@@ -101,6 +113,9 @@ namespace SQM
         bool supplyReadable(float volts);
         // Whether a current reading can be believed: finite and at least MIN_CURRENT_READING_AMPS.
         bool currentReadable(float amps);
+        // Fix 054: a supply sag reaches a threshold once it does at the 0.01 V
+        // the faults report (a 0.0999 V sag reaches 0.10 V). False for NaN.
+        bool sagReaches(float sagVolts, float thresholdVolts);
 
         // How the roof moves. Defaults match RoofConfig's.
         struct Settings

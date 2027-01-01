@@ -36,7 +36,7 @@ namespace SQM
                 {
                     applyOutput();
                     refreshSnapshot();
-                    notice = "Jog stopped: the automatic close takes over";
+                    addNotice("Jog stopped: the automatic close takes over");
                 }
                 outcome = commandLocked(Roof::Command::Close, Roof::Origin::Automatic, now, overrides);
             }
@@ -102,7 +102,7 @@ namespace SQM
         if (!pre.accepted)
         {
             closePending = false;
-            notice = "Waiting close dropped: " + pre.text;
+            addNotice("Waiting close dropped: " + pre.text);
             return;
         }
         const RoofIo::Blockers now = blockers ? blockers() : RoofIo::Blockers();
@@ -115,6 +115,6 @@ namespace SQM
         const Outcome outcome = runLocked(Roof::Command::Close, closeOrigin, closeOverrides);
         if (outcome.accepted)
             guard.ran(Roof::Command::Close, closeOrigin, closeOverrides, currentGates());
-        notice = outcome.accepted ? "Waiting close started" : "Waiting close refused: " + outcome.text;
+        addNotice(outcome.accepted ? "Waiting close started" : "Waiting close refused: " + outcome.text);
     }
 } // namespace SQM

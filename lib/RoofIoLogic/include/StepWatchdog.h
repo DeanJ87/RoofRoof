@@ -5,6 +5,7 @@
 // WATCHDOG_CHECK_MS and drops EN when it says so.
 
 #include <cstdint>
+#include <string>
 
 #include "RoofReadings.h"
 
@@ -25,6 +26,20 @@ namespace SQM
         inline bool watchdogExpired(uint32_t nowMs, uint32_t lastStepMs, uint32_t limitMs = WATCHDOG_LIMIT_MS)
         {
             return stepGapMs(nowMs, lastStepMs) > limitMs;
+        }
+
+        // Fix 054: a step this late with the driver on is logged, well before
+        // the watchdog's limit, so a slow drift towards it shows in the log.
+        constexpr uint32_t LATE_STEP_LOG_MS = 3 * CONTROL_PERIOD_MS;
+        inline bool lateStepWorthLogging(bool driverOn, uint32_t gapMs)
+        {
+            return driverOn && gapMs >= LATE_STEP_LOG_MS;
+        }
+        // "Control step 85 ms after the last with the motor on (watchdog at 200 ms)".
+        inline std::string lateStepText(uint32_t gapMs)
+        {
+            return "Control step " + std::to_string(gapMs) + " ms after the last with the motor on (watchdog at " +
+                   std::to_string(WATCHDOG_LIMIT_MS) + " ms)";
         }
     } // namespace RoofIo
 } // namespace SQM

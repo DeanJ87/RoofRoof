@@ -44,12 +44,14 @@ namespace SQM
         uint32_t moveTimeoutMs(const Settings &settings, float distanceMm);
 
         // The hard timeout for a move from an unknown position: the whole travel at
-        // the slow duty's speed (measured, or scaled from the full speed) plus the margin.
+        // the slow duty's speed (measured, or scaled from the full speed), plus 10 %
+        // (measured) or 25 % (scaled) for a slow speed that is slower than that
+        // (fix 054), plus the margin.
         uint32_t unknownMoveTimeoutMs(const Settings &settings);
 
         // The most driving allowed toward each end since a magnet was last confirmed
-        // (or a person cleared a fault): the longest single move, a whole travel at
-        // the slow duty plus the margin. Stops and restarts don't reset it.
+        // (or a person cleared a fault): the longest single move, a move from an
+        // unknown position's timeout. Stops and restarts don't reset it.
         uint32_t driveBudgetMs(const Settings &settings);
     } // namespace Roof
 } // namespace SQM

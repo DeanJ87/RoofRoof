@@ -23,10 +23,15 @@ namespace SQM
             // mm per ms at the slow duty: the measured slow speed (never above the
             // full speed) while the slow duty is the one it was measured at, else
             // the full speed scaled by the duty.
+            bool slowSpeedMeasured(const Settings &settings)
+            {
+                return settings.slowSpeedMmPerSecond > 0.0f && settings.slowSpeedDutyPercent == settings.slowDutyPercent;
+            }
+
             double slowSpeedMmPerMs(const Settings &settings)
             {
                 const double full = fullSpeedMmPerMs(settings);
-                if (settings.slowSpeedMmPerSecond > 0.0f && settings.slowSpeedDutyPercent == settings.slowDutyPercent)
+                if (slowSpeedMeasured(settings))
                     return std::min(full, static_cast<double>(settings.slowSpeedMmPerSecond) / 1000.0);
                 return full * dutyFraction(settings.slowDutyPercent);
             }
@@ -171,7 +176,10 @@ namespace SQM
         {
             if (!validSettings(settings))
                 return settings.timeoutMarginMs;
-            return plusMargin(clampMs(settings.travelMm / slowSpeedMmPerMs(settings)), settings.timeoutMarginMs);
+            // Fix 054: the whole travel at the slow speed, plus its allowance, plus the margin.
+            const uint32_t allowance = slowSpeedMeasured(settings) ? SLOW_ALLOWANCE_MEASURED_PERCENT : SLOW_ALLOWANCE_ESTIMATED_PERCENT;
+            const double travelMs = settings.travelMm / slowSpeedMmPerMs(settings);
+            return plusMargin(clampMs(travelMs * (100.0 + allowance) / 100.0), settings.timeoutMarginMs);
         }
 
         uint32_t driveBudgetMs(const Settings &settings)

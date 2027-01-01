@@ -88,6 +88,13 @@ namespace SQM
             return std::isfinite(amps) && amps >= MIN_CURRENT_READING_AMPS;
         }
 
+        bool sagReaches(float sagVolts, float thresholdVolts)
+        {
+            if (!std::isfinite(sagVolts) || !std::isfinite(thresholdVolts))
+                return false;
+            return std::lround(static_cast<double>(sagVolts) * 100.0) >= std::lround(static_cast<double>(thresholdVolts) * 100.0);
+        }
+
         bool validSettings(const Settings &settings)
         {
             return validMotion(settings) && validSensing(settings) && validChecks(settings) && settings.analogUsable;

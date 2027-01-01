@@ -385,8 +385,9 @@ void test_timeouts_add_the_margin(void)
     const Settings s;
     TEST_ASSERT_EQUAL_UINT32(expectedMoveMs(s, 1850.0f) + 15000, moveTimeoutMs(s, 1850.0f));
     TEST_ASSERT_EQUAL_UINT32(15000, moveTimeoutMs(s, 0.0f));
-    // Unknown position: the whole travel at the slow duty (1850 / (38 x 0.4) = 121.7 s) + margin.
-    TEST_ASSERT_UINT32_WITHIN(2, 121711 + 15000, unknownMoveTimeoutMs(s));
+    // Unknown position: the whole travel at the slow duty (1850 / (38 x 0.4) = 121.7 s), plus 25 %
+    // for a slow speed only scaled from the duty (fix 054), plus the margin.
+    TEST_ASSERT_UINT32_WITHIN(2, 152139 + 15000, unknownMoveTimeoutMs(s));
 }
 
 // The slowest, longest valid roof still fits comfortably in 32 bits.
@@ -407,6 +408,27 @@ void test_worst_valid_settings_do_not_overflow(void)
     TEST_ASSERT_TRUE(unknown > 200000000u && unknown < 0x7FFFFFFFu);
 }
 
+// Fix 054 (move 47): a close from an unknown position at 35 % timed out at
+// 174 139 ms about 3 s short of the closed magnet: the roof ran at 30 % of its
+// full speed, not 35 %. The allowance covers it, and the drive budget follows.
+void test_the_unknown_position_timeout_covers_a_slow_duty_slower_than_its_share(void)
+{
+    Settings s;
+    s.travelMm = 1850.0f;
+    s.speedMmPerSecond = 32.6f;
+    s.slowDutyPercent = 35;
+    s.timeoutMarginMs = 12000;
+    const uint32_t unknown = unknownMoveTimeoutMs(s);
+    TEST_ASSERT_TRUE(unknown > 177000u); // what the field move needed
+    const double travelMs = 1850.0 / (32.6 * 0.35) * 1000.0;
+    TEST_ASSERT_UINT32_WITHIN(2, static_cast<uint32_t>(std::ceil(travelMs * 1.25)) + 12000, unknown);
+    TEST_ASSERT_EQUAL_UINT32(unknown, driveBudgetMs(s));
+    // Measured at that duty, 10 % over the measured speed.
+    s.slowSpeedMmPerSecond = 10.0f;
+    s.slowSpeedDutyPercent = 35;
+    TEST_ASSERT_UINT32_WITHIN(2, 185000 * 110 / 100 + 12000, unknownMoveTimeoutMs(s));
+}
+
 // --- A measured slow speed (spec 016 fix, 2026-11-24) -----------------------
 
 // The slow duty's measured speed replaces the proportional guess: a heavy roof
@@ -416,7 +438,7 @@ void test_a_measured_slow_speed_times_moves_from_an_unknown_position(void)
     Settings s;
     s.slowSpeedMmPerSecond = 9.0f; // 1850 mm in 205.6 s, not 121.7 s
     s.slowSpeedDutyPercent = 40;
-    TEST_ASSERT_UINT32_WITHIN(2, 205556 + 15000, unknownMoveTimeoutMs(s));
+    TEST_ASSERT_UINT32_WITHIN(2, 226112 + 15000, unknownMoveTimeoutMs(s)); // plus 10 % for a measured speed (fix 054)
     TEST_ASSERT_EQUAL_UINT32(unknownMoveTimeoutMs(s), driveBudgetMs(s));
     TEST_ASSERT_FLOAT_WITHIN(1e-3f, 9.0f, advanceMm(s, toDuty(0.4f), 1000)); // 102/255 is exactly 40 %
 }
@@ -431,7 +453,10 @@ void test_no_slow_speed_is_the_proportional_model(void)
     same.slowSpeedDutyPercent = 40;
     for (float distance : {10.0f, 500.0f, 1850.0f})
         TEST_ASSERT_UINT32_WITHIN(2, expectedMoveMs(linear, distance), expectedMoveMs(same, distance));
-    TEST_ASSERT_UINT32_WITHIN(2, unknownMoveTimeoutMs(linear), unknownMoveTimeoutMs(same));
+    // The unknown position's allowance differs (fix 054): 25 % for the guess, 10 % for a measured speed.
+    const uint32_t travelMs = static_cast<uint32_t>(1850.0 / (38.0 * 0.4) * 1000.0);
+    TEST_ASSERT_UINT32_WITHIN(3, travelMs * 125 / 100 + 15000, unknownMoveTimeoutMs(linear));
+    TEST_ASSERT_UINT32_WITHIN(3, travelMs * 110 / 100 + 15000, unknownMoveTimeoutMs(same));
     for (uint8_t duty : {uint8_t(0), uint8_t(51), uint8_t(102), uint8_t(180), uint8_t(255)})
         TEST_ASSERT_FLOAT_WITHIN(1e-3f, advanceMm(linear, duty, 1000), advanceMm(same, duty, 1000));
 }
@@ -490,7 +515,7 @@ void test_slow_speed_bounds(void)
     s.slowSpeedMmPerSecond = 80.0f;
     s.slowSpeedDutyPercent = 40;
     TEST_ASSERT_TRUE(validSettings(s));
-    TEST_ASSERT_UINT32_WITHIN(2, 1850000 / 38 + 15000, unknownMoveTimeoutMs(s));
+    TEST_ASSERT_UINT32_WITHIN(2, 1850000 / 38 * 110 / 100 + 15000, unknownMoveTimeoutMs(s));
     for (float bad : {0.5f, 500.5f, -1.0f, NAN})
     {
         s.slowSpeedMmPerSecond = bad;
@@ -501,7 +526,7 @@ void test_slow_speed_bounds(void)
     s.travelMm = RoofConfig::MAX_TRAVEL_MM;
     s.timeoutMarginMs = RoofConfig::MAX_TIMEOUT_MARGIN_SECONDS * 1000;
     TEST_ASSERT_TRUE(validSettings(s));
-    TEST_ASSERT_UINT32_WITHIN(2, 20000000 + 300000, unknownMoveTimeoutMs(s));
+    TEST_ASSERT_UINT32_WITHIN(2, 22000000 + 300000, unknownMoveTimeoutMs(s)); // plus 10 % (fix 054)
 }
 
 int main(int, char **)
@@ -534,6 +559,7 @@ int main(int, char **)
     RUN_TEST(test_expected_time_for_the_default_roof);
     RUN_TEST(test_timeouts_add_the_margin);
     RUN_TEST(test_worst_valid_settings_do_not_overflow);
+    RUN_TEST(test_the_unknown_position_timeout_covers_a_slow_duty_slower_than_its_share);
     RUN_TEST(test_a_measured_slow_speed_times_moves_from_an_unknown_position);
     RUN_TEST(test_no_slow_speed_is_the_proportional_model);
     RUN_TEST(test_a_slow_speed_makes_the_speed_affine_in_the_duty);
