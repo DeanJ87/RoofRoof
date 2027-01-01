@@ -15,7 +15,7 @@ interface Roof {
   simulation: string;
   weather: string;
   closePhase: string;
-  weatherHold: { countedSeconds: number; leftSeconds: number; fired: boolean };
+  weatherHold: { countedSeconds: number; leftSeconds: number; fired: boolean; clearSeconds: number };
 }
 
 const DEFAULTS = {
@@ -112,7 +112,7 @@ describe('demo roof', () => {
     const hold = () => roof().weatherHold;
     command('open');
     runUntil(() => roof().state === 'open', 120000);
-    expect(hold()).toEqual({ countedSeconds: 0, leftSeconds: -1, fired: false });
+    expect(hold()).toEqual({ countedSeconds: 0, leftSeconds: -1, fired: false, clearSeconds: 0 });
     inject({ unsafe: true });
     tick(30000);
     expect(roof().weather).toBe('unsafe');
@@ -129,6 +129,18 @@ describe('demo roof', () => {
     tick(6000);
     expect(roof().closePhase).not.toBe('idle');
     expect(hold().fired).toBe(true);
+    // Fix 054: fired, closed, the weather safe again: a person's Open is refused
+    // with the seconds left until the hold clears.
+    runUntil(() => roof().state === 'closed', 120000);
+    inject({ rain: false });
+    tick(6000);
+    expect(hold().fired).toBe(true);
+    expect(hold().clearSeconds).toBeGreaterThan(0);
+    expect(hold().clearSeconds).toBeLessThanOrEqual(60);
+    const refused = command('open');
+    expect(refused.status).toBe(409);
+    expect(JSON.stringify(refused.body)).toMatch(/Weather hold: \d+ s left/);
+    expect(roof().state).toBe('closed');
   });
 
   it('park fails: the roof stays open and a critical alert goes out (constitution II)', () => {

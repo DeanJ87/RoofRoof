@@ -21,13 +21,17 @@ type Motion = Pick<
 const STEP_MS = 10; // the device integrates the ramp-up in 10 ms steps
 const duty = (percent: number) => Math.min(percent, 100) / 100;
 
+const slowMeasured = (m: Motion) => (m.slowSpeedMmPerSecond ?? 0) > 0 && m.slowSpeedDutyPercent === m.slowDutyPercent;
+
 // mm per ms at the slow duty: the measured slow speed while it belongs to that duty, else proportional.
 const slowSpeed = (m: Motion) => {
   const full = m.speedMmPerSecond / 1000;
-  if ((m.slowSpeedMmPerSecond ?? 0) > 0 && m.slowSpeedDutyPercent === m.slowDutyPercent)
-    return Math.min(full, (m.slowSpeedMmPerSecond ?? 0) / 1000);
+  if (slowMeasured(m)) return Math.min(full, (m.slowSpeedMmPerSecond ?? 0) / 1000);
   return full * duty(m.slowDutyPercent);
 };
+
+// Fix 054: the allowance over the whole travel at the slow speed (RoofSettings.h SLOW_ALLOWANCE_*_PERCENT).
+const slowAllowance = (m: Motion) => (slowMeasured(m) ? 1.1 : 1.25);
 
 // mm per ms at duty `fraction`: affine between the slow duty's speed and the full speed.
 const speedAt = (m: Motion, fraction: number) => {
@@ -79,11 +83,11 @@ export const expectedMoveMs = (m: Motion): number => {
   return Math.ceil(elapsed + afterRampUp(m, m.travelMm - covered));
 };
 
-/** The hard limits in seconds: a full move, and a move from an unknown position (at the slow duty). */
+/** The hard limits in seconds: a full move, and a move from an unknown position (at the slow duty, with its allowance). */
 export const moveLimits = (m: Motion): { fullSeconds: number; unknownSeconds: number } => {
   const slow = slowSpeed(m);
   return {
     fullSeconds: expectedMoveMs(m) / 1000 + m.timeoutMarginSeconds,
-    unknownSeconds: slow > 0 ? Math.ceil(m.travelMm / slow) / 1000 + m.timeoutMarginSeconds : m.timeoutMarginSeconds,
+    unknownSeconds: slow > 0 ? Math.ceil((m.travelMm / slow) * slowAllowance(m)) / 1000 + m.timeoutMarginSeconds : m.timeoutMarginSeconds,
   };
 };

@@ -49,7 +49,7 @@ The values update twice a second while the roof moves and every two seconds at r
 | | Drive budget | The motor's driven time toward the move's target against the most the roof allows. See [Roof motion](roof-motion.md) |
 | | Elapsed, remaining, timeout | Time since the move began, the expected time left (while the position is known) and the move's time limit |
 | Control task | Step time | How long the last control step took, with the longest, against the 20 ms period |
-| | Longest gap, watchdog margin | The longest time between two steps since start, and how far that is from the 100 ms watchdog limit |
+| | Longest gap, watchdog margin | The longest time between two steps since start, and how far that is from the 200 ms watchdog limit |
 | | Watchdog trips | How often the watchdog has fired |
 | Main loop | Loop pass | How long one pass of the main loop took, with the longest |
 | Memory | Free heap, lowest, largest block | Free memory now, the least it has been, and the biggest single piece |

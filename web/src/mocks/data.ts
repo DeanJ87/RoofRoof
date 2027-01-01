@@ -136,7 +136,7 @@ export const mockStatus: SystemStatus = {
     closePending: false,
     calibrating: false,
     closePhase: 'idle',
-    weatherHold: { countedSeconds: 0, leftSeconds: -1, fired: false },
+    weatherHold: { countedSeconds: 0, leftSeconds: -1, fired: false, clearSeconds: 0 },
     weather: 'safe',
     weatherText: 'safe',
     parkConfirmed: true,

@@ -9,6 +9,7 @@
 #include "Config.h"
 #include "MotionGuards.h"
 #include "RoofGates.h"
+#include "RoofReadings.h"
 #include "SettingsGuard.h"
 
 using namespace SQM;
@@ -480,14 +481,17 @@ void test_command_header_must_be_one(void)
 
 void test_watchdog_alive_boundary_and_wrap(void)
 {
-    TEST_ASSERT_EQUAL_UINT32(50, WATCHDOG_BEAT_LIMIT_MS);
-    TEST_ASSERT_TRUE(watchdogAlive(1050, 1000)); // two (and three, four) late checks are tolerated
-    TEST_ASSERT_FALSE(watchdogAlive(1051, 1000));
+    // Fix 054: 100 ms (nine late checks), still caught inside the 200 ms step-gap limit.
+    TEST_ASSERT_EQUAL_UINT32(100, WATCHDOG_BEAT_LIMIT_MS);
+    TEST_ASSERT_TRUE(WATCHDOG_BEAT_LIMIT_MS + CONTROL_PERIOD_MS < WATCHDOG_LIMIT_MS);
+    TEST_ASSERT_TRUE(watchdogAlive(1038, 1000)); // the S3's worst seen at rest
+    TEST_ASSERT_TRUE(watchdogAlive(1100, 1000));
+    TEST_ASSERT_FALSE(watchdogAlive(1101, 1000));
     TEST_ASSERT_TRUE(watchdogAlive(1000, 1005)); // stamped between the reads
     const uint32_t beat = 0xFFFFFFFFu - 10;
-    TEST_ASSERT_TRUE(watchdogAlive(beat + 50, beat));
-    TEST_ASSERT_FALSE(watchdogAlive(beat + 51, beat));
-    TEST_ASSERT_TRUE(watchdogAlive(1100, 1000, 100));
+    TEST_ASSERT_TRUE(watchdogAlive(beat + 100, beat));
+    TEST_ASSERT_FALSE(watchdogAlive(beat + 101, beat));
+    TEST_ASSERT_TRUE(watchdogAlive(1050, 1000, 50));
 }
 
 namespace
@@ -512,9 +516,9 @@ namespace
 
 void test_watchdog_stopped_latches_instead_of_holding_silently(void)
 {
-    TEST_ASSERT_FALSE(watchdogStoppedFault(true, 1030, 1000)); // one or two late beats: no fault
-    TEST_ASSERT_FALSE(watchdogStoppedFault(true, 1050, 1000));
-    TEST_ASSERT_TRUE(watchdogStoppedFault(true, 1051, 1000));
+    TEST_ASSERT_FALSE(watchdogStoppedFault(true, 1030, 1000)); // late beats: no fault
+    TEST_ASSERT_FALSE(watchdogStoppedFault(true, 1100, 1000)); // fix 054: 100 ms
+    TEST_ASSERT_TRUE(watchdogStoppedFault(true, 1101, 1000));
     TEST_ASSERT_FALSE(watchdogStoppedFault(false, 5000, 1000)); // driver off: nothing to hold
 }
 

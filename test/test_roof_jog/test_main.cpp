@@ -222,7 +222,7 @@ void test_the_jog_limit_is_the_smaller_of_its_cap_and_an_unknown_move(void)
     Bench b;
     TEST_ASSERT_EQUAL_UINT32(JOG_MAX_MS, b.roof.jogLimitMs());
     Settings s;
-    s.travelMm = 200; // 200 mm at 15.2 mm/s plus 15 s: 28.2 s
+    s.travelMm = 150; // 150 mm at 15.2 mm/s, plus 25 % (fix 054), plus 15 s: 27.3 s
     Bench small(s);
     TEST_ASSERT_EQUAL_UINT32(unknownMoveTimeoutMs(s), small.roof.jogLimitMs());
     TEST_ASSERT_TRUE(small.roof.jogLimitMs() < JOG_MAX_MS);

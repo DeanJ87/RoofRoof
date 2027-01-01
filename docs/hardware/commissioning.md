@@ -20,7 +20,7 @@ Just want to see the motor turn on the bench before the Hall sensor exists? The 
 <!-- diagram: DIA-30
 sources: lib/BoardLogic/src/PinMap.cpp lib/BoardLogic/src/WiringCheck.cpp lib/RoofLogic/src/RoofController.cpp lib/CloseSequenceLogic/src/CloseSequence.cpp include/CloseOnUnsafe.h
 blocking: true
-fingerprint: 00cddfe57e32f527
+fingerprint: 7304b81fb6e66c98
 -->
 <figure class="diagram" markdown>
 
@@ -322,9 +322,9 @@ The roof may run unattended only when every line here is ticked on the [checklis
 These are checks for someone who wants proof beyond the commissioning steps. They need a logic analyser or a debug build and are **not** required to pass the gate; each is also covered by the native tests.
 
 - EN, RPWM and LPWM at boot, and the open, close, stop and reversal sequence, on an analyser (stage 6 step 2 with a capture).
-- A debug build that blocks the control task for 500 ms while driving: EN falls within 110 ms of the last step and the fault cause is `watchdog`.
+- A debug build that blocks the control task for 500 ms while driving: EN falls within 210 ms of the last step and the fault cause is `watchdog`.
 - Stop drops EN before the REST reply (analyser); a start waits only the 500 ms dead time.
-- 200 rounds of settings save and close/stop sent together: `maxStepGapMs` under 100 and `watchdogTrips` 0.
+- 200 rounds of settings save and close/stop sent together: `maxStepGapMs` under 100 (the watchdog allows 200) and `watchdogTrips` 0.
 - Under a burst of dashboard loads and a settings save at rest, `maxStepGapMs` stays near 20 ms.
 - Capture real N.I.N.A. v2 mount-info and park replies and compare them with the test fixtures (`test/test_nina/fixtures.h`).
 - The poller's stack low-water mark (debug log) stays above 2 KB with N.I.N.A.'s full reply; the main loop's and the motion task's stack and heap headroom after a full sequence and with N.I.N.A. polling the Dome stay above 2 KB.

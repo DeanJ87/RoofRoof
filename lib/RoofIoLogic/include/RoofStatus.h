@@ -67,12 +67,15 @@ namespace SQM
 
         // Spec 030: the automatic close's weather hold (CloseSeq::WeatherHold):
         // the unsafe seconds added up, the seconds left before the close is
-        // wanted (-1: not counting) and whether it has fired.
+        // wanted (-1: not counting) and whether it has fired. Fix 054: once
+        // fired, the safe seconds still needed before it clears and an Open is
+        // taken again (0 while not fired).
         struct WeatherHoldStatus
         {
             int32_t countedSeconds = 0;
             int32_t leftSeconds = -1;
             bool fired = false;
+            int32_t clearSeconds = 0;
         };
 
         // Spec 030: the roof needs a person (CloseSeq::NeedsPerson), and what for.
@@ -122,7 +125,7 @@ namespace SQM
             uint32_t personStops = 0;  // a person's stops and aborts since start (spec 005; never an Alpaca client's; not in the document)
             uint32_t watchdogTrips = 0;
             uint32_t maxStepGapMs = 0;
-            uint32_t maxWatchdogBeatAgeMs = 0; // the oldest watchdog heartbeat a step saw (limit 50 ms)
+            uint32_t maxWatchdogBeatAgeMs = 0; // the oldest watchdog heartbeat a step saw (limit 100 ms)
             // The weather and park as the command checks see them now (spec 008;
             // applyChecks), and the automatic close's phase (CloseSeq::phaseName,
             // filled in by the status writer's caller).

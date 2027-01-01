@@ -4,6 +4,7 @@
 // across the threshold, so a held sag never confirmed and a normal open latched
 // NoMovement part-way. A drive that doesn't sag the supply at all (F21) still does.
 
+#include <cmath>
 #include <unity.h>
 
 #include "../roof_sim/RoofSim.h"
@@ -104,6 +105,37 @@ void test_the_start_up_surge_is_not_movement(void)
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.05f, st.fault.measured);
 }
 
+// Fix 054 (move 46): "noMovement, measured 0.10 V vs limit 0.10 V". A sag that
+// reads as the threshold at the 0.01 V the fault reports is movement; one that
+// reads below it still faults.
+void test_a_sag_that_reads_as_the_threshold_is_movement(void)
+{
+    Settings s = watched();
+    s.motionSagVolts = 0.1f;
+    Bench b(s, 900.0f);
+    TEST_ASSERT_TRUE(b.command(Command::Close).accepted);
+    const uint32_t drivenMs = driveWithSupply(b, [](uint32_t) { return REST_VOLTS - 0.0996f; }, 30000);
+    TEST_ASSERT_TRUE(b.roof.status().fault.kind != FaultKind::NoMovement);
+    TEST_ASSERT_UINT32_WITHIN(20, 30000, drivenMs);
+
+    Bench under(s, 900.0f);
+    TEST_ASSERT_TRUE(under.command(Command::Close).accepted);
+    driveWithSupply(under, [](uint32_t) { return REST_VOLTS - 0.094f; }, 60000);
+    TEST_ASSERT_TRUE(under.roof.status().fault.kind == FaultKind::NoMovement);
+    TEST_ASSERT_FLOAT_WITHIN(0.002f, 0.094f, under.roof.status().fault.measured);
+}
+
+void test_sag_reaches_at_the_reported_resolution(void)
+{
+    TEST_ASSERT_TRUE(sagReaches(0.0999f, 0.1f));
+    TEST_ASSERT_TRUE(sagReaches(0.1f, 0.1f));
+    TEST_ASSERT_TRUE(sagReaches(0.13f, 0.1f));
+    TEST_ASSERT_FALSE(sagReaches(0.094f, 0.1f));
+    TEST_ASSERT_FALSE(sagReaches(-0.2f, 0.1f));
+    TEST_ASSERT_FALSE(sagReaches(NAN, 0.1f));
+    TEST_ASSERT_TRUE(sagReaches(0.196f, 0.2f)); // reads as 0.20 V
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -111,5 +143,7 @@ int main(int, char **)
     RUN_TEST(test_an_occasional_deep_sag_is_movement);
     RUN_TEST(test_a_flat_supply_is_still_no_movement);
     RUN_TEST(test_the_start_up_surge_is_not_movement);
+    RUN_TEST(test_a_sag_that_reads_as_the_threshold_is_movement);
+    RUN_TEST(test_sag_reaches_at_the_reported_resolution);
     return UNITY_END();
 }

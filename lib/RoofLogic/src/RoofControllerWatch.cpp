@@ -64,7 +64,10 @@ namespace SQM
             const bool readable = supplyReadable(readings.supplyVolts) && supplyReadable(move.restVolts);
             const float sag = readable ? move.restVolts - readings.supplyVolts : 0.0f;
             move.deepestSag = std::max(move.deepestSag, sag);
-            const bool sagged = sag >= config.motionSagVolts; // the window's peak reaches it (spec 040)
+            // The window's peak reaches it (spec 040). Fix 054: judged at the
+            // 0.01 V the fault reports, so a sag that reads as the threshold
+            // (0.0999... V of float arithmetic for a 0.10 V setting) counts as movement.
+            const bool sagged = sagReaches(sag, config.motionSagVolts);
             const bool hallMoved = std::abs(static_cast<int>(readings.hallCounts) - move.watchHall) >= MOTION_HALL_COUNTS;
             if (sagged || hallMoved)
             {

@@ -373,8 +373,8 @@ void test_an_open_the_armed_close_would_undo_is_an_alpaca_error(void)
     TEST_ASSERT_EQUAL(Alpaca::ALPACA_ERR_INVALID_OPERATION, Imager::errorOf(r));
     TEST_ASSERT_TRUE(
         has(r,
-            "\"ErrorMessage\":\"The automatic close is still armed after unsafe weather and would close the roof again at once: an "
-            "imaging app can't open it until the weather has been safe for 60 s (42 s left)\""));
+            "\"ErrorMessage\":\"Weather hold: 42 s left. The automatic close is still armed after unsafe weather and would close "
+            "the roof again at once: an imaging app can't open it until the weather has been safe for 60 s\""));
     roof.run(200);
     TEST_ASSERT_TRUE(roof.bench.state() == State::Closed);
     TEST_ASSERT_EQUAL(n(ShutterState::Closed), nina.shutter());
@@ -389,7 +389,9 @@ void test_an_open_the_armed_close_would_undo_is_an_alpaca_error(void)
     TEST_ASSERT_EQUAL(n(ShutterState::Opening), nina.shutter());
 }
 
-void test_the_armed_close_refuses_mqtt_too_and_never_a_person_or_a_close(void)
+// Fix 054 (F39b, the owner's decision): a web Open after a restart was accepted
+// while the close was armed, and the close closed the roof again at once.
+void test_the_armed_close_refuses_mqtt_and_a_person_too_never_a_close(void)
 {
     RoofModel roof;
     roof.gates.parked = true;
@@ -398,11 +400,19 @@ void test_the_armed_close_refuses_mqtt_too_and_never_a_person_or_a_close(void)
     TEST_ASSERT_FALSE(mqtt.accepted);
     TEST_ASSERT_EQUAL_STRING(RoofIo::CLOSE_ARMED_REASON, mqtt.reason.c_str());
     TEST_ASSERT_TRUE(mqtt.text.find("an MQTT command can't open it") != std::string::npos);
-    TEST_ASSERT_TRUE(roof.check(Command::Open, Origin::Person).accepted); // F39b is the owner's
+    const RoofIo::CommandCheck person = roof.check(Command::Open, Origin::Person);
+    TEST_ASSERT_FALSE(person.accepted);
+    TEST_ASSERT_EQUAL_STRING(RoofIo::CLOSE_ARMED_REASON, person.reason.c_str());
+    TEST_ASSERT_EQUAL_STRING(
+        "Weather hold: 1 s left. The automatic close is still armed after unsafe weather and would close the roof again at once: "
+        "the roof can't open until the weather has been safe for 60 s",
+        person.text.c_str());
+
     RoofModel open(1850.0f);
     open.gates.parked = true;
     open.armed = roof.armed;
     TEST_ASSERT_TRUE(open.check(Command::Close, Origin::Client).accepted);
+    TEST_ASSERT_TRUE(open.check(Command::Close, Origin::Person).accepted);
     TEST_ASSERT_TRUE(open.check(Command::Open, Origin::Client).accepted); // already open: nothing to do
 }
 
@@ -517,7 +527,7 @@ int main(int, char **)
     RUN_TEST(test_an_open_refused_for_the_weather_is_an_alpaca_error_with_the_reason);
     RUN_TEST(test_an_open_that_can_t_wait_for_the_park_is_an_alpaca_error);
     RUN_TEST(test_an_open_the_armed_close_would_undo_is_an_alpaca_error);
-    RUN_TEST(test_the_armed_close_refuses_mqtt_too_and_never_a_person_or_a_close);
+    RUN_TEST(test_the_armed_close_refuses_mqtt_and_a_person_too_never_a_close);
     RUN_TEST(test_with_the_weather_unsafe_the_gate_names_the_weather);
     RUN_TEST(test_the_close_arming_during_the_wait_ends_it_with_error);
     RUN_TEST(test_a_close_queued_behind_the_park_reads_closing_then_closed);

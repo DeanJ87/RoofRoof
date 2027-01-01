@@ -62,12 +62,12 @@ namespace SQM
         if (step.requestPark)
             parkRequestWanted.store(true);
         if (step.refused)
-            notice = std::string("Waiting ") + RoofIo::commandWord(command) + " called off: " + wait.endText();
+            addNotice(std::string("Waiting ") + RoofIo::commandWord(command) + " called off: " + wait.endText());
         if (step.gaveUp)
         {
             waitAlertText = wait.endText();
             waitAlertWanted.store(true);
-            notice = waitAlertText;
+            addNotice(waitAlertText);
         }
         if (!step.run)
             return;
@@ -75,8 +75,9 @@ namespace SQM
         const Outcome outcome = commandLocked(command, wait.origin(), blocked, wait.overrides());
         if (!outcome.accepted)
             guard.runRefused(outcome.text);
-        notice = std::string("The mount is parked: ") + RoofIo::commandWord(command) +
-                 (outcome.accepted ? " started" : " refused: " + outcome.text);
+        addNotice(
+            std::string("The mount is parked: ") + RoofIo::commandWord(command) +
+            (outcome.accepted ? " started" : " refused: " + outcome.text));
     }
 
     bool RoofControl::takeWaitAlert(std::string &text)
