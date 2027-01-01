@@ -218,7 +218,7 @@
       "priority": 2,
       "location": "card:roof",
       "test": "roof-buttons",
-      "note": "Open, Close and Stop. Spec 034: one short line per button with its first reason (from lib/moveBlockers.ts, e.g. 'Open: Weather unsafe'; fix 054: 'Open: Weather hold' while the automatic close is still armed, with its seconds in the dialog), the full reasons only in the move dialog a press opens; no line where the state pill or the fault already says it (at that end, moving there, a fault), only the button's tooltip. A disabled button's own reason (no live data, restarting, the setup hotspot, the stuck park switch check, a waiting close) is the line."
+      "note": "Open, Close and Stop. Spec 034: one short line per button with its first reason (from lib/moveBlockers.ts, e.g. 'Open: Weather unsafe'; fix 054: while the automatic close is still armed the device refuses Open with 'Weather hold: N s left', shown as the command's answer), the full reasons only in the move dialog a press opens; no line where the state pill or the fault already says it (at that end, moving there, a fault), only the button's tooltip. A disabled button's own reason (no live data, restarting, the setup hotspot, the stuck park switch check, a waiting close) is the line."
     },
     {
       "id": "roof-checks",

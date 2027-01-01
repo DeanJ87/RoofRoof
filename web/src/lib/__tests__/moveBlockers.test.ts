@@ -86,19 +86,6 @@ describe('moveBlockers', () => {
     expect(ids(r, 'move')).toEqual(['weather', 'daylight', 'park']);
   });
 
-  // Fix 054: a web Open after unsafe weather was accepted and closed again at once; the device now refuses it.
-  it('Open is held by the weather hold while the automatic close is still armed, with its seconds; Close is not', () => {
-    const armed = roof({ weatherHold: { countedSeconds: 60, leftSeconds: -1, fired: true, clearSeconds: 40 } });
-    expect(ids(armed, 'open')).toEqual(['weatherHeld']);
-    expect(ids(armed, 'close')).toEqual([]);
-    const [held] = moveBlockers(armed, 'open', ctx);
-    expect(held.title).toBe('Weather hold: 40 s left');
-    expect(held.short).toBe('Weather hold');
-    // Unsafe again: the weather blocker says so instead; cleared: nothing.
-    expect(ids(roof({ ...armed, weather: 'unsafe' }), 'open')).toEqual(['weather']);
-    expect(ids(roof({ weatherHold: { countedSeconds: 0, leftSeconds: -1, fired: false, clearSeconds: 0 } }), 'open')).toEqual([]);
-  });
-
   it("a fault comes first, with Clear fault; a fault covers the automatic close that can't move", () => {
     const fault = { kind: 'didNotLeave', cause: 'logic', measured: 10, limit: 10, text: 'Still on the start magnet after 10.0 s' } as const;
     const list = moveBlockers(roof({ fault, closePhase: 'cannotMove', weather: 'unsafe' }), 'move', ctx);
